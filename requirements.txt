@@ -1,0 +1,29 @@
+# Phiên bản để trống chủ ý: Colab đã có torch sẵn và ghim phiên bản hay gây
+# xung đột. Nếu cần tái lập chính xác thì chạy pip freeze sau khi cài xong.
+
+# Core
+torch
+torchvision
+
+# Dữ liệu và augmentation
+albumentations
+opencv-python
+numpy
+pandas
+ImageHash            # perceptual hash để loại ảnh trùng
+
+# Metrics và biểu đồ
+scikit-learn
+matplotlib
+seaborn
+
+# Tiện ích
+PyYAML               # đọc config
+tqdm                 # progress bar
+torchinfo            # bảng layer, tương đương model.summary() của Keras
+
+# Demo (tuỳ chọn)
+gradio
+
+# Phát triển
+pytest

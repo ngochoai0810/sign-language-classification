@@ -1,0 +1,19 @@
+# Mô hình B — ResNet-18 từ torchvision, trọng số pretrain ImageNet
+# (IMAGENET1K_V1), fine-tune TOÀN BỘ mạng.
+#
+# Chạy:  python scripts/02_train.py --config configs/resnet18_pretrained.yaml
+# Spec:  docs/specs/02-models.md mục 2
+
+extends: base.yaml
+
+model:
+  pretrained: true
+  # Không freeze, để so sánh đúng nghĩa "cùng dữ liệu, cùng số epoch".
+  # Freeze thì nhánh này chỉ train một lớp Linear, và chênh lệch thời gian
+  # train sẽ phản ánh việc freeze chứ không phải việc pretrain.
+  freeze_backbone: false
+
+training:
+  # Nhỏ hơn 10x so với nhánh scratch, để không phá trọng số ImageNet ngay
+  # epoch đầu.
+  lr: 1.0e-4
