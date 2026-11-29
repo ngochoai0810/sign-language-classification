@@ -1,0 +1,35 @@
+# Dữ liệu và kết quả: KHÔNG commit
+/data/**
+!/data/**/
+!/data/**/.gitkeep
+/outputs/**
+!/outputs/**/
+!/outputs/**/.gitkeep
+
+# Checkpoint vài chục MB - chia sẻ qua Drive, ghi link vào README
+*.pth
+*.pt
+*.keras
+*.h5
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Notebook
+.ipynb_checkpoints/
+
+# Test
+.pytest_cache/
+.coverage
+
+# IDE và OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

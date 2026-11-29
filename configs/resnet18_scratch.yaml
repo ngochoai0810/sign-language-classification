@@ -1,0 +1,15 @@
+# Mô hình A — ResNet-18 TỰ VIẾT, trọng số khởi tạo ngẫu nhiên (Kaiming normal).
+# Không nạp bất kỳ trọng số pretrain nào.
+#
+# Chạy:  python scripts/02_train.py --config configs/resnet18_scratch.yaml
+# Spec:  docs/specs/02-models.md mục 1
+
+extends: base.yaml
+
+model:
+  pretrained: false
+
+training:
+  # Trọng số random cần bước lớn hơn so với nhánh pretrain (1e-4).
+  # Đây là MỘT TRONG HAI key duy nhất được phép khác giữa hai run.
+  lr: 1.0e-3

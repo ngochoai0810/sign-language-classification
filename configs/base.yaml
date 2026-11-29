@@ -1,0 +1,129 @@
+# Config nền. Không chạy trực tiếp file này.
+# Ba file kia (resnet18_scratch, resnet18_pretrained, smoke) extends từ đây.
+# Schema đầy đủ: docs/specs/06-config-schema.md
+
+project:
+  name: sign-language-classification
+  seed: 42
+
+paths:
+  raw_public: data/raw/public
+  raw_self: data/raw/self_collected
+  interim: data/interim
+  processed: data/processed
+  demo: data/demo
+  outputs: outputs
+
+data:
+  # Tập nhãn chuẩn. Khai báo DUY NHẤT ở đây.
+  # Mọi nguồn dữ liệu phải map về danh sách này; class ngoài danh sách bị bỏ
+  # kèm log đếm. Thứ tự index là sorted(classes): A=0 ... Z=25.
+  classes: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z]
+
+  # 224 là kích thước ImageNet. Giữ nguyên cho CẢ HAI nhánh, vì nhánh pretrain
+  # phát huy tốt nhất ở đây và điều kiện so sánh phải giống nhau.
+  img_size: 224
+
+  sources:
+    - name: grassknoted
+      adapter: grassknoted
+      root: data/raw/public/grassknoted/asl_alphabet_train
+      prefix: pub1_
+      n_per_class: 500
+
+    # Nếu ASL-HG tải không được, đổi cả khối này sang american_hand_signs.
+    # Xem docs/specs/09-open-decisions.md mục 7.
+    - name: asl_hg
+      adapter: asl_hg
+      root: data/raw/public/asl_hg
+      prefix: pub2_
+      n_per_class: 500
+
+    - name: self_collected
+      adapter: imagefolder
+      root: data/raw/self_collected
+      prefix: self_
+      n_per_class: null        # null = lấy hết, không subsample
+
+  # Tổng phải bằng 1.0. CHƯA xác nhận với thầy — xem 09-open-decisions.md mục 2.
+  split:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+
+  clean:
+    min_side: 64                   # bỏ ảnh có cạnh ngắn hơn
+    phash_threshold: 3             # Hamming distance <= 3 coi là trùng
+    imbalance_warn_factor: 2.0     # cảnh báo nếu class lệch hơn 2x median
+
+  # CHỈ áp cho tập train. Đặt p: 0.0 để tắt một phép, không sửa code.
+  # KHÔNG có vertical_flip: bàn tay lật dọc là tư thế không tồn tại trong ASL.
+  # Thêm key đó vào đây sẽ bị config.py từ chối.
+  augment:
+    rotate:
+      limit: 15
+      p: 0.7
+    # Lật ngang = gộp tay trái và tay phải. Còn treo, ảnh hưởng J và Z.
+    # Xem docs/specs/09-open-decisions.md mục 3.
+    horizontal_flip:
+      p: 0.5
+    brightness_contrast:
+      brightness_limit: 0.25
+      contrast_limit: 0.25
+      p: 0.7
+    hue_saturation:
+      hue_shift_limit: 10
+      sat_shift_limit: 20
+      val_shift_limit: 15
+      p: 0.5
+    shift_scale_rotate:
+      shift_limit: 0.08
+      scale_limit: 0.15
+      rotate_limit: 0
+      p: 0.5
+
+  # ImageNet mean/std. KHÔNG đổi — trọng số pretrain được học với đúng hai giá
+  # trị này. Xem docs/specs/02-models.md mục 2.
+  normalize:
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+
+model:
+  name: resnet18
+  pretrained: false          # override trong từng file config run
+  freeze_backbone: false     # chỉ có tác dụng khi pretrained: true
+
+training:
+  epochs: 25                 # trong khoảng 20-30 đề bài yêu cầu
+  batch_size: 32             # giảm xuống 16 nếu hết VRAM
+  lr: 1.0e-3                 # override trong từng file config run
+  weight_decay: 1.0e-4
+  optimizer: adam
+  momentum: 0.9              # chỉ dùng khi optimizer: sgd
+  num_workers: 2             # Colab có 2 CPU; đặt 0 trên Windows nếu lỗi spawn
+  amp: true                  # mixed precision, tự tắt khi không có CUDA
+
+  scheduler:
+    name: reduce_on_plateau
+    monitor: val_loss
+    mode: min
+    factor: 0.5
+    patience: 3
+
+  checkpoint:
+    monitor: val_accuracy
+    mode: max                # phải là max vì accuracy càng cao càng tốt
+    save_best_only: true
+
+  # Mặc định ĐẾM và LOG nhưng KHÔNG dừng, để biểu đồ đủ 25 epoch cho báo cáo.
+  # Xem docs/specs/03-training.md mục 6.
+  early_stopping:
+    enabled: true
+    stop: false
+    patience: 7
+    min_delta: 0.0
+
+eval:
+  topk: 3
+  n_top_confusions: 10
+  error_grid_size: 16

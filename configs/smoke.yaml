@@ -1,0 +1,41 @@
+# Smoke test — kiểm pipeline thông suốt trong ~3 phút.
+#
+# Config này KHÔNG cho kết quả khoa học nào. Mục đích duy nhất: xác nhận đường
+# dẫn đúng, dataloader chạy, forward không lỗi shape, checkpoint ghi được,
+# evaluate và predict đọc lại được.
+#
+# BẮT BUỘC chạy cả 4 bước dưới đây trước mỗi run thật:
+#   python scripts/01_prepare_data.py --config configs/smoke.yaml
+#   python scripts/02_train.py        --config configs/smoke.yaml
+#   python scripts/03_evaluate.py     --run outputs/runs/<run_id>
+#   python scripts/05_predict.py      --ckpt outputs/runs/<run_id>/best.pth --dir data/demo
+#
+# Spec: docs/specs/03-training.md mục 4
+
+extends: base.yaml
+
+data:
+  img_size: 96                 # nhỏ để nhanh; cũng kiểm AdaptiveAvgPool chạy đúng
+  sources:
+    - name: grassknoted
+      adapter: grassknoted
+      root: data/raw/public/grassknoted/asl_alphabet_train
+      prefix: pub1_
+      n_per_class: 50
+    - name: asl_hg
+      adapter: asl_hg
+      root: data/raw/public/asl_hg
+      prefix: pub2_
+      n_per_class: 50
+    - name: self_collected
+      adapter: imagefolder
+      root: data/raw/self_collected
+      prefix: self_
+      n_per_class: 10
+
+training:
+  epochs: 2
+
+# Không override gì khác. Mọi augment, normalize, split, checkpoint, scheduler
+# đều giữ y như base.yaml — nếu đổi thêm thì smoke test không còn kiểm đúng
+# cấu hình thật nữa.
