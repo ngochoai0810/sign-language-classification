@@ -157,13 +157,9 @@ outputs/     gitignored, một folder mỗi run
 Bốn điều còn treo, chi tiết ở
 [`09-open-decisions.md`](docs/specs/09-open-decisions.md):
 
-1. **Link GitHub code mô hình của thầy** — repo nhóm đang có
-   (`Sannie03/Data_-tichhopAI`) chỉ chứa dữ liệu, không có code ResNet/MobileNet.
-   Chưa có nó thì câu hỏi vấn đáp *"nhóm đã sửa gì so với code gốc"* không trả
-   lời được.
-2. **Tỉ lệ split** — spec dùng 70/15/15, cần xác nhận lại.
-3. **`HorizontalFlip`** — có gộp tay trái/phải không (ảnh hưởng chữ J và Z).
-4. **Train ở đâu** — Colab hay máy local (ảnh hưởng `num_workers`, `batch_size`).
+
+1. **Tỉ lệ split** — spec dùng 70/15/15, cần xác nhận lại.
+2. **`HorizontalFlip`** — có gộp tay trái/phải không (ảnh hưởng chữ J và Z).
 
 ## Lưu ý
 
