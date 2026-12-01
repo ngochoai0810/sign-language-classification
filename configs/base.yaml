@@ -6,11 +6,21 @@ project:
   name: sign-language-classification
   seed: 42
 
+# Dataset đặt NGOÀI OneDrive (chốt 2026-12-01). Lý do: data/processed chứa
+# khoảng 27.000 file ảnh nhỏ, OneDrive đồng bộ từng file một nên sẽ treo hoặc
+# chạy cả đêm, và chạy lại 01_prepare_data.py là nó sync lại toàn bộ. Ổ C: cũng
+# chỉ còn ~17 GB. Xem docs/specs/09-open-decisions.md mục 4.
+#
+# Đổi ổ thì phải đổi CẢ 4 khoá dưới đây VÀ 3 khoá root trong data.sources,
+# cộng 3 root trong configs/smoke.yaml.
+#
+# demo và outputs giữ trong dự án: data/demo chỉ có 26 ảnh nhẹ, còn outputs là
+# biểu đồ và bảng kết quả mà cả nhóm cần xem chung.
 paths:
-  raw_public: data/raw/public
-  raw_self: data/raw/self_collected
-  interim: data/interim
-  processed: data/processed
+  raw_public: D:/asl-data/raw/public
+  raw_self: D:/asl-data/raw/self_collected
+  interim: D:/asl-data/interim
+  processed: D:/asl-data/processed
   demo: data/demo
   outputs: outputs
 
@@ -27,7 +37,7 @@ data:
   sources:
     - name: grassknoted
       adapter: grassknoted
-      root: data/raw/public/grassknoted/asl_alphabet_train
+      root: D:/asl-data/raw/public/grassknoted/asl_alphabet_train
       prefix: pub1_
       n_per_class: 500
 
@@ -35,13 +45,13 @@ data:
     # Xem docs/specs/09-open-decisions.md mục 7.
     - name: asl_hg
       adapter: asl_hg
-      root: data/raw/public/asl_hg
+      root: D:/asl-data/raw/public/asl_hg
       prefix: pub2_
       n_per_class: 500
 
     - name: self_collected
       adapter: imagefolder
-      root: data/raw/self_collected
+      root: D:/asl-data/raw/self_collected
       prefix: self_
       n_per_class: null        # null = lấy hết, không subsample
 

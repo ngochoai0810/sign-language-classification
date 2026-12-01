@@ -48,17 +48,22 @@ Trên Colab thì bỏ phần venv, chỉ cần `pip install albumentations image
 
 ## Tải dữ liệu
 
-Hai bộ công khai tải **tay** về `data/raw/public/`:
+**Dataset đặt ngoài OneDrive**, tại `D:/asl-data`. Lý do: `processed/` chứa
+khoảng 27.000 file ảnh nhỏ, OneDrive đồng bộ từng file một nên sẽ treo, và ổ
+`C:` cũng chỉ còn ~17 GB. Đường dẫn khai trong `configs/base.yaml` khối `paths`.
+
+Hai bộ công khai tải **tay** về:
 
 | Nguồn | Đích | Dung lượng |
 |---|---|---|
-| [grassknoted/asl-alphabet](https://www.kaggle.com/datasets/grassknoted/asl-alphabet) | `data/raw/public/grassknoted/` | ~1 GB |
-| [ASL-HG](https://data.mendeley.com/datasets/j4y5w2c8w9) | `data/raw/public/asl_hg/` | chưa xác minh |
+| [grassknoted/asl-alphabet](https://www.kaggle.com/datasets/grassknoted/asl-alphabet) | `D:/asl-data/raw/public/grassknoted/` | ~1 GB |
+| [ASL-HG](https://data.mendeley.com/datasets/j4y5w2c8w9) | `D:/asl-data/raw/public/asl_hg/` | 1,13 GB |
 
-Nếu ASL-HG tải không được, dùng
-[American Hand Signs](https://data.mendeley.com/datasets/37p5dgwsk4) — adapter
-đã viết sẵn, chỉ đổi một mục trong `configs/base.yaml`. Xem
-[`09-open-decisions.md`](docs/specs/09-open-decisions.md) mục 7.
+ASL-HG đã xác minh tải được (CC BY 4.0, không cần đăng nhập), nhưng Mendeley
+chỉ cho tải cả gói nên phải lấy kèm bản tách nền MediaPipe dù chưa dùng tới.
+
+Nếu máy khác không có ổ `D:`, đổi khối `paths` trong `configs/base.yaml` **và**
+ba khoá `root` trong `data.sources`, cộng ba `root` trong `configs/smoke.yaml`.
 
 Thêm 26 ảnh demo từ
 [shreyagodhani645/asl-hand-alphabet-dataset](https://www.kaggle.com/datasets/shreyagodhani645/asl-hand-alphabet-dataset)
@@ -165,7 +170,7 @@ Bốn điều còn treo, chi tiết ở
 
 - Không commit `data/`, `outputs/`, `*.pth`. Chia sẻ checkpoint qua Drive và
   ghi link vào đây.
-- Không sửa file trong `data/raw/`.
-- Trên Colab, **không** để `data/processed/` trên Google Drive — ghi hàng chục
-  nghìn file nhỏ lên Drive rất chậm. Cache `data/raw/` trên Drive (vài file zip)
-  rồi giải nén vào đĩa local của máy ảo.
+- Không sửa file trong `raw/`.
+- Trên Colab, **không** để `processed/` trên Google Drive — ghi hàng chục nghìn
+  file nhỏ lên Drive rất chậm, đúng lý do đã đưa dataset ra khỏi OneDrive.
+  Cache `raw/` trên Drive (vài file zip) rồi giải nén vào đĩa local của máy ảo.

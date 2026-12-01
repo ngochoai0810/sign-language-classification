@@ -1,0 +1,6 @@
+# Chong viec editor hoac script tren Windows doi LF thanh CRLF, vi mot lan
+# doi la git coi nhu viet lai toan bo file va diff thanh vo dung.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pth binary
