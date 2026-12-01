@@ -31,15 +31,13 @@ khởi tạo).
 
 ## 2. Tỉ lệ chia train / val / test
 
-**Trạng thái.** Spec dùng **70 / 15 / 15**. Đây là mức phổ biến và là lựa chọn
-mặc định, **không phải con số thầy nói** — đoạn ghi âm ở chỗ này nghe không rõ.
+**ĐÃ CHỐT (2026-12-01):** **70 / 15 / 15**. Nguồn: thầy xác nhận.
 
-**Ảnh hưởng.** `configs/base.yaml` khoá `data.split`. Đổi tỉ lệ thì phải chạy
-lại `01_prepare_data.py` và **cả hai run train** — vì
-[`03-training.md`](03-training.md) §7 yêu cầu hai run dùng cùng manifest.
+`configs/base.yaml` khoá `data.split` đang đúng, không phải sửa.
 
-**Việc cần làm.** Xác nhận lại với thầy **trước khi** chạy run thật. Đổi sau
-khi đã train là mất 50 phút.
+Nếu về sau có ai muốn đổi: đổi tỉ lệ thì phải chạy lại `01_prepare_data.py` và
+**cả hai run train**, vì [`03-training.md`](03-training.md) §7 yêu cầu hai run
+dùng cùng một manifest. Mất khoảng 50 phút train lại.
 
 ---
 
@@ -73,6 +71,19 @@ scratch-vs-pretrain.
 ---
 
 ## 4. Train ở đâu — Colab hay máy local?
+
+**ĐÃ CHỐT một nửa (2026-12-01):** dataset đặt tại **`D:/asl-data`**, ngoài
+OneDrive. Lý do: `data/processed` sẽ chứa khoảng 27.000 file ảnh nhỏ sau khi
+pre-resize, OneDrive đồng bộ từng file một nên sẽ treo hoặc chạy cả đêm, và mỗi
+lần chạy lại `01_prepare_data.py` là nó sync lại toàn bộ. Thêm nữa ổ `C:` chỉ
+còn khoảng 17 GB, trong khi `D:` còn 92 GB.
+
+`configs/base.yaml` khoá `paths` và ba khoá `data.sources[].root` đã trỏ sang
+đó, cộng ba `root` trong `configs/smoke.yaml`. `paths.demo` và `paths.outputs`
+vẫn trong dự án: `data/demo` chỉ có 26 ảnh nhẹ, còn `outputs` là biểu đồ và
+bảng kết quả mà cả nhóm cần xem chung.
+
+**CÒN TREO:** train trên Colab hay máy local.
 
 **Trạng thái.** Spec giả định **Colab GPU (T4)**: `num_workers: 2`,
 `batch_size: 32`, `amp: true`.
@@ -131,10 +142,17 @@ tách nền, và một config run riêng.
 
 ---
 
-## 7. `ASL-HG` có tải được không — chưa xác minh
+## 7. `ASL-HG` có tải được không
 
-**Trạng thái.** Chưa biết dung lượng file trên Mendeley. Có thể là một zip rất
-lớn, không tải từng phần được.
+**ĐÃ CHỐT (2026-12-01):** tải được. Trang công khai CC BY 4.0, không cần đăng
+nhập. Mendeley chỉ cho tải cả gói **1,13 GB**, không tải lẻ từng file, nên phải
+tải kèm cả bản tách nền MediaPipe dù hai run chính chỉ dùng bản raw.
+
+Nguồn dự phòng **không cần dùng**. Phần còn lại của mục này giữ lại để tham
+khảo nếu về sau muốn đổi nguồn.
+
+**Trạng thái cũ.** Chưa biết dung lượng file trên Mendeley. Có thể là một zip
+rất lớn, không tải từng phần được.
 
 **Dự phòng đã chuẩn bị.**
 [`American Hand Signs`](https://data.mendeley.com/datasets/37p5dgwsk4) —
@@ -145,7 +163,7 @@ nguồn chỉ là đổi một mục trong `base.yaml`:
 ```yaml
     - name: american_hand_signs
       adapter: american_hand_signs
-      root: data/raw/public/american_hand_signs
+      root: D:/asl-data/raw/public/american_hand_signs
       prefix: pub2_
       n_per_class: 500
 ```

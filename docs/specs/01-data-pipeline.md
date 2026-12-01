@@ -4,16 +4,21 @@
 sạch, cân bằng, đã resize, kèm một file manifest ghi rõ mỗi ảnh đi đâu và từ
 đâu tới.
 
+> **Đường dẫn trong file này là tên logic.** Chỗ thật nằm trong `cfg.paths`,
+> hiện trỏ sang `D:/asl-data` — ngoài OneDrive, vì `processed/` chứa khoảng
+> 27.000 file ảnh nhỏ mà OneDrive đồng bộ từng file nên sẽ treo. Đọc `data/...`
+> ở đây là `cfg.paths.*` tương ứng, không phải folder trong dự án.
+
 **Input.**
-- `data/raw/public/grassknoted/` — tải tay từ Kaggle
-- `data/raw/public/asl_hg/` — tải tay từ Mendeley
-- `data/raw/self_collected/` — do bước 0 sinh ra
+- `<raw_public>/grassknoted/` — tải tay từ Kaggle, ~1 GB
+- `<raw_public>/asl_hg/` — tải tay từ Mendeley, 1,13 GB (một zip, không tải lẻ được)
+- `<raw_self>/` — do bước 0 sinh ra
 
 **Output.**
-- `data/processed/{train,val,test}/<class>/*.jpg` — ảnh đã resize về `img_size`
-- `data/interim/split_manifest.csv` — bảng gốc của mọi quyết định chia tập
-- `data/interim/clean_report.csv` — thống kê làm sạch
-- `data/interim/ingest_report.csv` — thống kê ingest từng nguồn
+- `<processed>/{train,val,test}/<class>/*.jpg` — ảnh đã resize về `img_size`
+- `<interim>/split_manifest.csv` — bảng gốc của mọi quyết định chia tập
+- `<interim>/clean_report.csv` — thống kê làm sạch
+- `<interim>/ingest_report.csv` — thống kê ingest từng nguồn
 
 **Ràng buộc.**
 - `data/raw/` là **bất khả xâm phạm**: không script nào được ghi hay sửa vào đó.
@@ -58,7 +63,7 @@ Quy tắc:
 | Nguồn | Link | Số ảnh gốc | Class gốc | Lấy bao nhiêu | Prefix |
 |---|---|---|---|---|---|
 | `grassknoted/asl-alphabet` | [Kaggle](https://www.kaggle.com/datasets/grassknoted/asl-alphabet) | ~87.000, 200×200 | 29 (A–Z + space/del/nothing) | 500/class × 26 = 13.000 | `pub1_` |
-| `ASL-HG` | [Mendeley](https://data.mendeley.com/datasets/j4y5w2c8w9) | ~36.000 | 36 (A–Z + 0–9) | 500/class × 26 = 13.000 | `pub2_` |
+| `ASL-HG` | [Mendeley](https://data.mendeley.com/datasets/j4y5w2c8w9) | 36.000 (1.000/class, 10 người) | 36 (A–Z + 0–9) | 500/class × 26 = 13.000 | `pub2_` |
 | Tự chụp (webcam) | — | — | 26 | lấy hết, ≥30/class | `self_` |
 
 Tổng mục tiêu: **~27.000 ảnh, 26 class**.
@@ -78,8 +83,14 @@ Chênh lệch accuracy giữa hai nguồn được đo riêng ở bước đánh
 
 ### Nguồn dự phòng
 
-`ASL-HG` trên Mendeley **chưa xác minh được dung lượng file**. Nếu tải không
-được, đổi sang [`American Hand Signs`](https://data.mendeley.com/datasets/37p5dgwsk4)
+**Đã xác minh 2026-12-01:** `ASL-HG` tải được, công khai CC BY 4.0, không cần
+đăng nhập. Nhưng Mendeley **chỉ cho tải cả gói 1,13 GB**, không tải lẻ từng
+file, nên buộc phải tải kèm cả `ASL_Processed_Images.zip` (bản tách nền
+MediaPipe) dù hai run chính chỉ dùng bản raw. Mặt tích cực: thí nghiệm phụ ở
+[`09-open-decisions.md`](09-open-decisions.md) mục 6 không tốn thêm lần tải nào.
+
+Nên **không cần** nguồn dự phòng. Nếu về sau vẫn muốn đổi:
+[`American Hand Signs`](https://data.mendeley.com/datasets/37p5dgwsk4)
 (17.600 ảnh 300×300, nền và ánh sáng đa dạng, nhẹ hơn nhiều). Adapter đã viết
 sẵn; đổi nguồn chỉ là đổi một mục trong `base.yaml`.
 
@@ -110,17 +121,17 @@ data:
   sources:
     - name: grassknoted
       adapter: grassknoted
-      root: data/raw/public/grassknoted/asl_alphabet_train
+      root: D:/asl-data/raw/public/grassknoted/asl_alphabet_train
       prefix: pub1_
       n_per_class: 500
     - name: asl_hg
       adapter: asl_hg
-      root: data/raw/public/asl_hg
+      root: D:/asl-data/raw/public/asl_hg
       prefix: pub2_
       n_per_class: 500
     - name: self_collected
       adapter: imagefolder
-      root: data/raw/self_collected
+      root: D:/asl-data/raw/self_collected
       prefix: self_
       n_per_class: null        # null = lấy hết
 ```

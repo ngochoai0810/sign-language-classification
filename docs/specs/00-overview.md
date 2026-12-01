@@ -4,6 +4,15 @@
 > phải biết hệ thống gồm những gì, chạy theo thứ tự nào, và spec chi tiết của
 > từng bước nằm ở đâu.
 
+> **Quy ước đường dẫn, áp cho mọi spec.** Những đường dẫn viết dạng
+> `data/raw/...`, `data/interim/...`, `data/processed/...` là **tên logic**.
+> Chỗ thật nằm trong `cfg.paths`, hiện trỏ sang `D:/asl-data` — ngoài OneDrive,
+> vì `processed/` chứa khoảng 27.000 file ảnh nhỏ mà OneDrive đồng bộ từng file
+> nên sẽ treo, và ổ `C:` chỉ còn ~17 GB. Code **không bao giờ** viết các chuỗi
+> đó trực tiếp; luôn đi qua `cfg.paths.*`. Xem
+> [`07-conventions.md`](07-conventions.md) mục 2 và
+> [`09-open-decisions.md`](09-open-decisions.md) mục 4.
+
 ## Mục tiêu
 
 Xây dựng **hệ thống phân loại ngôn ngữ ký hiệu**: nhận một ảnh bàn tay đang
@@ -130,7 +139,7 @@ từ run đó, kể cả bản copy của config đã dùng. Nhờ vậy một r
 
 | # | Việc | Phụ thuộc | Ước thời gian |
 |---|---|---|---|
-| 1 | Tải 2 bộ công khai về `data/raw/public/` | — | 20–40 phút (mạng) |
+| 1 | Tải 2 bộ công khai về `D:/asl-data/raw/public/` (~2,2 GB) | — | 20–40 phút (mạng) |
 | 2 | Mỗi thành viên chạy bước 0 chụp ảnh | — | 30 phút/người |
 | 3 | Chạy bước 1 với `configs/smoke.yaml` | 1, 2 | 1 phút |
 | 4 | Chạy bước 2–5 với `smoke.yaml` để kiểm pipeline | 3 | 3 phút |

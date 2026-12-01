@@ -56,10 +56,10 @@ resolve thành tuyệt đối. Code không bao giờ nhận path tương đối.
 
 | Key | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `paths.raw_public` | str | `data/raw/public` | Gốc 2 bộ công khai |
-| `paths.raw_self` | str | `data/raw/self_collected` | Ảnh webcam của nhóm |
-| `paths.interim` | str | `data/interim` | Nơi để merged/, các report, manifest |
-| `paths.processed` | str | `data/processed` | 3 folder train/val/test |
+| `paths.raw_public` | str | `D:/asl-data/raw/public` | Gốc 2 bộ công khai |
+| `paths.raw_self` | str | `D:/asl-data/raw/self_collected` | Ảnh webcam của nhóm |
+| `paths.interim` | str | `D:/asl-data/interim` | Nơi để merged/, các report, manifest |
+| `paths.processed` | str | `D:/asl-data/processed` | 3 folder train/val/test |
 | `paths.demo` | str | `data/demo` | Ảnh demo cho bước 5 |
 | `paths.outputs` | str | `outputs` | Gốc mọi output |
 

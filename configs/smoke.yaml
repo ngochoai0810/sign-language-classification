@@ -19,17 +19,17 @@ data:
   sources:
     - name: grassknoted
       adapter: grassknoted
-      root: data/raw/public/grassknoted/asl_alphabet_train
+      root: D:/asl-data/raw/public/grassknoted/asl_alphabet_train
       prefix: pub1_
       n_per_class: 50
     - name: asl_hg
       adapter: asl_hg
-      root: data/raw/public/asl_hg
+      root: D:/asl-data/raw/public/asl_hg
       prefix: pub2_
       n_per_class: 50
     - name: self_collected
       adapter: imagefolder
-      root: data/raw/self_collected
+      root: D:/asl-data/raw/self_collected
       prefix: self_
       n_per_class: 10
 
