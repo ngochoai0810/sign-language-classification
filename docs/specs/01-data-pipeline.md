@@ -83,6 +83,20 @@ Chênh lệch accuracy giữa hai nguồn được đo riêng ở bước đánh
 
 ### Nguồn dự phòng
 
+**Đã tải và giải nén 2026-12-12.** Thực tế trên đĩa, sau khi bỏ hai tầng bọc
+(`ASL-HG .../ASL_HG_36000/ASL_Raw_Images.zip`, rồi `asl_dataset/` bên trong):
+
+```
+D:/asl-data/raw/public/asl_hg/<0..9, A..Z>/P<n>_<CLASS>_<idx>.jpg
+```
+
+36 folder × 1.000 ảnh = 36.000. Riêng 26 chữ cái là **26.000 ảnh**, do **10
+người** chụp, mỗi người đúng 100 ảnh mỗi class. Toàn bộ 26.000 tên file khớp
+mẫu `P<n>_<CLASS>_<idx>.jpg`, không có ngoại lệ.
+
+`grassknoted` cũng lồng hai tầng khi giải nén
+(`asl_alphabet_train/asl_alphabet_train/<class>/`); đã đưa về đúng một tầng.
+
 **Đã xác minh 2026-12-01:** `ASL-HG` tải được, công khai CC BY 4.0, không cần
 đăng nhập. Nhưng Mendeley **chỉ cho tải cả gói 1,13 GB**, không tải lẻ từng
 file, nên buộc phải tải kèm cả `ASL_Processed_Images.zip` (bản tách nền
@@ -108,7 +122,7 @@ def ingest(src_root: Path, dst_root: Path, cfg: Config) -> IngestReport
 | Nguồn | Cấu trúc gốc | Việc cần làm |
 |---|---|---|
 | `grassknoted` | `asl_alphabet_train/<A..Z,space,del,nothing>/*.jpg` | Bỏ 3 folder `space`/`del`/`nothing`. Subsample ngẫu nhiên `n_per_class` **theo seed**. Prefix `pub1_` |
-| `asl_hg` | `<A..Z,0..9>/*.jpg` (tên folder có thể viết thường) | Bỏ 10 folder chữ số. `name.upper()` để chuẩn hoá. Subsample `n_per_class`. Prefix `pub2_` |
+| `asl_hg` | `<A..Z,0..9>/P<n>_<CLASS>_<idx>.jpg`, 36 folder × 1.000 ảnh | Bỏ 10 folder chữ số. **Đọc `P<n>` ra cột `member`** — cần cho quy tắc chia ở mục 7. Subsample `n_per_class` **theo người** (lấy đều mỗi người), không bốc ngẫu nhiên cả đống. Prefix `pub2_` |
 | `american_hand_signs` (dự phòng) | ~29 class, 300×300 | Map tên folder về A–Z, bỏ class ngoài danh sách. Subsample. Prefix `pub2_` |
 | `self_collected` | `<A..Z>/<member>_<idx>.jpg` | Lấy **hết**, không subsample. Prefix `self_` |
 | `imagefolder` (mặc định) | `<root>/<class_name>/*.{jpg,jpeg,png}` | Adapter chung cho nguồn mới bất kỳ |
@@ -237,10 +251,22 @@ nếu không `config.py` báo lỗi.
    `grassknoted` (vì nó nhiều ảnh nhất), và `metrics_by_source.csv` mất ý nghĩa.
    Chia theo cặp đảm bảo mỗi split đều có đủ ảnh từ cả 3 nguồn theo đúng tỉ lệ.
 
-2. **Nhóm ảnh self_collected theo `(member, class)`** — toàn bộ ảnh của một
-   thành viên cho một class phải nằm **cùng một split**. Ảnh chụp liên tiếp
-   trong một burst gần giống nhau; nếu ảnh thứ 3 vào train và ảnh thứ 4 vào
-   test thì test accuracy bị thổi phồng. Đây là **data leakage**.
+2. **Nhóm theo `(người chụp, class)`, áp cho CẢ `self_collected` VÀ `asl_hg`** —
+   toàn bộ ảnh của một người cho một class phải nằm **cùng một split**. Ảnh
+   chụp liên tiếp trong một buổi gần giống nhau; nếu ảnh thứ 3 vào train và ảnh
+   thứ 4 vào test thì test accuracy bị thổi phồng. Đây là **data leakage**.
+
+   `asl_hg` cần quy tắc này y như ảnh nhóm tự chụp: nó do **10 tình nguyện
+   viên** chụp, mỗi người đúng 100 ảnh mỗi class, và định danh người chụp nằm
+   ngay trong tên file (`P1_A_001.jpg` … `P10_Z_100.jpg`). Bỏ qua chỗ này là
+   100 ảnh gần giống nhau của cùng một bàn tay bị rải khắp train, val và test.
+
+   Mỗi `(người, class)` là một nhóm 100 ảnh, 10 nhóm mỗi class, nên 70/15/15
+   rơi vào khoảng 7 người train / 1–2 val / 1–2 test cho mỗi class — vừa giữ
+   đúng tỉ lệ, vừa khiến tập test là **người mô hình chưa từng thấy**.
+
+   `grassknoted` không áp được quy tắc này: nó chỉ có 2 người chụp và tên file
+   không cho biết ai, nên không tách được.
 
 3. `seed` từ config, dùng `random.Random(seed)` riêng, không dùng global random.
 
@@ -260,7 +286,7 @@ nếu không `config.py` báo lỗi.
 | `class` | Một trong 26 chữ |
 | `split` | `train` / `val` / `test` |
 | `source` | `grassknoted` / `asl_hg` / `self_collected` |
-| `member` | Tên thành viên, rỗng nếu là ảnh công khai |
+| `member` | Người chụp. Tên thành viên với `self_collected`, `P1`…`P10` với `asl_hg`, rỗng với `grassknoted` |
 
 ## 8. `transforms.py` — augmentation
 
