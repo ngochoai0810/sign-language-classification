@@ -10,7 +10,7 @@ albumentations
 opencv-python
 numpy
 pandas
-ImageHash            # perceptual hash để loại ảnh trùng
+Pillow               # đọc ảnh và băm dHash khi lọc trùng
 
 # Metrics và biểu đồ
 scikit-learn

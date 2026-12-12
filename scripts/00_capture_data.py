@@ -7,20 +7,49 @@ Ví dụ:
     python scripts/00_capture_data.py --member <ten>
     python scripts/00_capture_data.py --member <ten> --target-per-class 50
     python scripts/00_capture_data.py --member <ten> --import-dir D:/anh_dien_thoai
-
-Tham số:
-    --config            mặc định configs/base.yaml
-    --member            BẮT BUỘC, tên thành viên, dùng trong tên file
-    --target-per-class  mặc định 30
-    --camera            index webcam, mặc định 0
-    --import-dir        nạp từ folder ảnh thay vì dùng webcam
 """
+
+from __future__ import annotations
+
+import argparse
 
 import _bootstrap  # noqa: F401
 
+from asl.config import load_config, set_seed, setup_logging
+from asl.data.capture_webcam import capture, import_from_dir
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--config", default="configs/base.yaml")
+    p.add_argument("--member", required=True,
+                   help="tên thành viên, dùng trong tên file ảnh")
+    p.add_argument("--target-per-class", type=int, default=30)
+    p.add_argument("--camera", type=int, default=0, help="index webcam")
+    p.add_argument("--burst-count", type=int, default=10,
+                   help="số ảnh mỗi lần bấm c")
+    p.add_argument("--burst-delay", type=float, default=0.3,
+                   help="giãn cách giữa các ảnh trong một loạt, tính bằng giây")
+    p.add_argument("--import-dir",
+                   help="nạp từ thư mục <dir>/<A..Z>/*.jpg thay vì dùng webcam")
+    return p.parse_args()
+
 
 def main() -> None:
-    raise NotImplementedError
+    args = parse_args()
+    setup_logging()
+    cfg = load_config(args.config)
+    set_seed(cfg.project.seed)
+
+    if args.import_dir:
+        import_from_dir(cfg, args.import_dir, args.member)
+    else:
+        capture(cfg, args.member,
+                target_per_class=args.target_per_class,
+                camera=args.camera,
+                burst_count=args.burst_count,
+                burst_delay=args.burst_delay)
 
 
 if __name__ == "__main__":
