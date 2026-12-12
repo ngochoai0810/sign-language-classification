@@ -269,3 +269,110 @@ def import_from_dir(cfg: Config, src_dir: Path, member: str) -> dict[str, int]:
 
     LOG.info("nạp tổng %d ảnh cho %s", sum(added.values()), member)
     return added
+
+
+def list_cameras(limit: int = 4) -> list[int]:
+    """Các index webcam mở được. Máy có nhiều camera thì chọn bằng --camera."""
+    import cv2
+
+    # Dò index không tồn tại thì OpenCV in cảnh báo DSHOW ra stderr; tắt đi
+    # cho output sạch, rồi trả lại mức log cũ.
+    try:
+        prev = cv2.utils.logging.getLogLevel()
+        cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_SILENT)
+    except AttributeError:
+        prev = None
+
+    found = []
+    for i in range(limit):
+        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        if cap.isOpened():
+            ok, _ = cap.read()
+            if ok:
+                found.append(i)
+        cap.release()
+
+    if prev is not None:
+        cv2.utils.logging.setLogLevel(prev)
+    return found
+
+
+def selftest(cfg: Config, camera: int = 0, keep: bool = False) -> bool:
+    """Kiểm mọi phần của tool trừ vòng lặp phím, không cần ai ngồi bấm.
+
+    Kiểm: mở được camera, đọc được hình, vẽ được overlay, ghi được file, đánh
+    số tiếp đúng, và dọn sạch sau khi xong. Phần duy nhất còn lại cần người
+    thật là bấm SPACE / c / n / p trong cửa sổ.
+    """
+    import numpy as np
+
+    try:
+        import cv2
+    except ImportError:
+        print("  THIEU  opencv-python, cai bang: pip install opencv-python")
+        return False
+
+    ok_all = True
+    classes = list(cfg.data.classes)
+    root = Path(cfg.paths.raw_self)
+    member = "_selftest"
+
+    cams = list_cameras()
+    print(f"  camera mở được: {cams or 'không có'}")
+    if camera not in cams:
+        print(f"  LỖI   không mở được camera số {camera}")
+        return False
+
+    cap = cv2.VideoCapture(camera, cv2.CAP_DSHOW)
+    ok, frame = cap.read()
+    cap.release()
+    if not ok or frame is None:
+        print("  LỖI   không đọc được hình")
+        return False
+    h, w = frame.shape[:2]
+    print(f"  đọc được hình {w}x{h}")
+
+    try:
+        shown = draw_overlay(frame.copy(), "K", 11, len(classes), 18, 30, member)
+        assert shown.shape == frame.shape
+        print("  vẽ overlay: ok")
+    except Exception as exc:
+        print(f"  LỖI   vẽ overlay: {exc}")
+        ok_all = False
+
+    try:
+        before = next_index(root / "K", member)
+        p1 = _save(frame, root / "K", member, before)
+        after = next_index(root / "K", member)
+        assert p1.is_file() and after == before + 1, (before, after)
+        print(f"  ghi file và đánh số tiếp: ok ({p1.name} -> kế tiếp {after})")
+    except Exception as exc:
+        print(f"  LỖI   ghi file: {exc}")
+        ok_all = False
+
+    # Overlay trên hình tự tạo, để xem giao diện mà không dùng hình người dùng.
+    try:
+        demo = np.zeros((h, w, 3), dtype=np.uint8)
+        demo[:] = (60, 60, 60)
+        demo = draw_overlay(demo, "K", 11, len(classes), 18, 30, "<ten>")
+        out = Path(cfg.paths.interim) / "capture_overlay_demo.jpg"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        cv2.imwrite(str(out), demo)
+        print(f"  ảnh mẫu giao diện: {out}")
+    except Exception as exc:
+        print(f"  LỖI   dựng ảnh mẫu: {exc}")
+        ok_all = False
+
+    if not keep:
+        for cls in classes:
+            d = root / cls
+            if d.is_dir():
+                for f in list(d.glob(f"{member}_*")):
+                    f.unlink()
+                if not any(d.iterdir()):
+                    d.rmdir()
+        print("  đã dọn file tạm")
+
+    print("  => " + ("tất cả phần tự động đều chạy" if ok_all else "CÓ LỖI"))
+    print("     còn lại cần người thật: bấm SPACE / c / n / p trong cửa sổ")
+    return ok_all
