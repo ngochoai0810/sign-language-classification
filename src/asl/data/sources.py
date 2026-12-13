@@ -117,10 +117,10 @@ def _pick(files: list[Path], k: int, cfg: Config, rng: random.Random,
         chosen.extend(picked)
         leftover.extend(p for p in pool if p not in set(picked))
 
-    # Người nào hết ảnh khác nhau thì bù từ người khác, vẫn phải đa dạng.
+    # Người nào hết ảnh khác nhau thì bù từ người khác. Đặt chosen trước để
+    # greedy giữ chúng và chỉ nhận ảnh bù khác hẳn mọi ảnh đã chọn.
     if len(chosen) < k and leftover:
-        chosen.extend(select_diverse(leftover, k - len(chosen), thr,
-                                     cache=cache))
+        chosen = select_diverse(chosen + leftover, k, thr, cache=cache)
     return sorted(chosen[:k])
 
 

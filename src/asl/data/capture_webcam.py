@@ -12,12 +12,22 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 import time
 from pathlib import Path
 
 from asl.config import Config
 
 LOG = logging.getLogger(__name__)
+
+
+def _open_camera(index: int):
+    """DirectShow chỉ có trên Windows, Linux cần V4L2, hệ khác để OpenCV tự chọn."""
+    import cv2
+
+    backend = {"win32": cv2.CAP_DSHOW, "linux": cv2.CAP_V4L2}.get(
+        sys.platform, cv2.CAP_ANY)
+    return cv2.VideoCapture(index, backend)
 
 _INDEX_RE = re.compile(r"_(\d+)\.[^.]+$")
 
@@ -164,7 +174,7 @@ def capture(cfg: Config, member: str, target_per_class: int = 30,
         print(f"  {member} đã có {have} ảnh. Còn thiếu {len(missing)} chữ: "
               f"{' '.join(missing) if missing else '(không)'}\n")
 
-    cap = cv2.VideoCapture(camera, cv2.CAP_DSHOW)
+    cap = _open_camera(camera)
     if not cap.isOpened():
         raise SystemExit(f"không mở được webcam số {camera}")
 
@@ -285,7 +295,7 @@ def list_cameras(limit: int = 4) -> list[int]:
 
     found = []
     for i in range(limit):
-        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        cap = _open_camera(i)
         if cap.isOpened():
             ok, _ = cap.read()
             if ok:
@@ -323,7 +333,7 @@ def selftest(cfg: Config, camera: int = 0, keep: bool = False) -> bool:
         print(f"  LỖI   không mở được camera số {camera}")
         return False
 
-    cap = cv2.VideoCapture(camera, cv2.CAP_DSHOW)
+    cap = _open_camera(camera)
     ok, frame = cap.read()
     cap.release()
     if not ok or frame is None:
