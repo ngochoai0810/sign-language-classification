@@ -1,7 +1,8 @@
 """Chuẩn bị dữ liệu và ghi split_manifest.csv.
 
 Dùng --skip-ingest với cây merged đã có, hoặc --merged-dir để chỉ định cây ảnh
-đã làm sạch. Dùng --resize-only để tạo ảnh từ manifest đã có.
+đã làm sạch. Dùng --resize-only để tạo ảnh từ manifest đã có hoặc --train-stats
+để tính thống kê RGB trên ảnh train đã lưu.
 """
 
 import argparse
@@ -16,15 +17,17 @@ from asl.data.split import SPLITS, resize_manifest, split
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Chia tập hoặc lưu ảnh đã thu nhỏ.")
+    parser = argparse.ArgumentParser(description="Chia tập, thu nhỏ ảnh hoặc tính thống kê train.")
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--skip-ingest", action="store_true", help="Dùng lại cây merged.")
     parser.add_argument("--merged-dir", type=Path, help="Cây ảnh đã làm sạch có _index.csv.")
-    parser.add_argument("--resize-only", action="store_true", help="Tạo ảnh từ manifest hiện có.")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--resize-only", action="store_true", help="Tạo ảnh từ manifest hiện có.")
+    action.add_argument("--train-stats", action="store_true", help="Đếm lớp và tính mean/std RGB train.")
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     args = parser.parse_args()
-    if args.resize_only and (args.skip_ingest or args.merged_dir is not None):
-        parser.error("--resize-only chỉ dùng manifest đã có.")
+    if (args.resize_only or args.train_stats) and (args.skip_ingest or args.merged_dir is not None):
+        parser.error("--resize-only và --train-stats dùng manifest đã có.")
 
     overrides = {}
     for option in args.set:
@@ -34,6 +37,22 @@ def main() -> None:
         overrides[key] = value
     cfg = load_config(args.config, overrides)
     setup_logging()
+
+    if args.train_stats:
+        from asl.data.transforms import compute_train_stats
+
+        manifest = Path(cfg.paths.interim) / "split_manifest.csv"
+        counts, mean, std = compute_train_stats(manifest)
+        if counts.keys() != set(cfg.data.classes):
+            raise ValueError("Các lớp trong tập train không khớp với cấu hình.")
+        smallest = min(cfg.data.classes, key=counts.__getitem__)
+        largest = max(cfg.data.classes, key=counts.__getitem__)
+        print(f"Train: {counts.total():,d} ảnh, {len(counts)} lớp")
+        print(f"Ít nhất: {smallest} ({counts[smallest]}) | Nhiều nhất: {largest} ({counts[largest]})")
+        print("normalize:")
+        for name, values in (("mean", mean), ("std", std)):
+            print(f"  {name}: [" + ", ".join(f"{value:.6f}" for value in values) + "]")
+        return
 
     if args.resize_only:
         manifest = Path(cfg.paths.interim) / "split_manifest.csv"

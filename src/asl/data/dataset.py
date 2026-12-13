@@ -5,12 +5,18 @@ Spec: docs/specs/01-data-pipeline.md mục 9
 
 from __future__ import annotations
 
+import csv
+import random
 from pathlib import Path
 
+import cv2
+import numpy as np
 import torch
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, Dataset, get_worker_info
 
 from asl.config import Config
+from asl.data.split import SPLITS, resolve_manifest_path
+from asl.data.transforms import build_eval_tf, build_train_tf
 
 
 class ASLDataset(Dataset):
@@ -22,29 +28,76 @@ class ASLDataset(Dataset):
 
     def __init__(self, manifest_path: Path, split: str,
                  classes: list[str], transform) -> None:
-        raise NotImplementedError
+        if split not in SPLITS:
+            raise ValueError(f"Tập dữ liệu không hợp lệ: {split}")
+        manifest_path = Path(manifest_path)
+        self.classes = sorted(classes)
+        self.class_to_idx = {label: index for index, label in enumerate(self.classes)}
+        self.transform = transform
+        self.paths: list[Path] = []
+        self.labels: list[int] = []
+        self.sources: list[str] = []
+        self.members: list[str] = []
+
+        with manifest_path.open(encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            if not {"path", "class", "split"} <= set(reader.fieldnames or ()):
+                raise ValueError(f"Manifest thiếu cột bắt buộc: {manifest_path}")
+            for row in reader:
+                if row["split"] != split:
+                    continue
+                label = row["class"]
+                if label not in self.class_to_idx or not row["path"]:
+                    raise ValueError(f"Nhãn hoặc đường dẫn không hợp lệ tại dòng {reader.line_num}.")
+                self.paths.append(resolve_manifest_path(manifest_path, row["path"]))
+                self.labels.append(self.class_to_idx[label])
+                self.sources.append(row.get("source") or "")
+                self.members.append(row.get("member") or "")
+        if not self.paths:
+            raise ValueError(f"Manifest không có ảnh cho tập {split}: {manifest_path}")
 
     def __len__(self) -> int:
-        raise NotImplementedError
+        return len(self.paths)
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, int]:
-        """Đọc bằng cv2.imread rồi cvtColor(BGR2RGB).
-
-        Albumentations nhận RGB. Quên bước chuyển này thì màu bị đảo và trọng
-        số pretrain ImageNet mất tác dụng.
-        """
-        raise NotImplementedError
+        """Đọc ảnh ở đường dẫn Unicode và chuyển BGR sang RGB cho transform."""
+        path = self.paths[idx]
+        encoded = np.fromfile(path, dtype=np.uint8)
+        image = cv2.imdecode(encoded, cv2.IMREAD_COLOR) if encoded.size else None
+        if image is None:
+            raise ValueError(f"Không giải mã được ảnh: {path}")
+        rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        return self.transform(image=rgb)["image"], self.labels[idx]
 
 
 def seed_worker(worker_id: int) -> None:
-    """Seed từng worker, nếu không mỗi worker augment theo chuỗi random khác."""
-    raise NotImplementedError
+    """Đồng bộ seed Python, NumPy và Albumentations với seed của worker."""
+    seed = torch.initial_seed() % 2 ** 32
+    random.seed(seed)
+    np.random.seed(seed)
+    worker = get_worker_info()
+    if worker is not None:
+        reseed = getattr(worker.dataset.transform, "set_random_seed", None)
+        if reseed is not None:
+            reseed(seed)
 
 
 def build_dataloaders(cfg: Config) -> dict[str, DataLoader]:
-    """Trả về {"train": ..., "val": ..., "test": ...}.
-
-    shuffle=True chỉ cho train. drop_last=False. pin_memory=True khi có CUDA.
-    generator=torch.Generator().manual_seed(cfg.project.seed).
-    """
-    raise NotImplementedError
+    """Tạo ba DataLoader, chỉ dùng augmentation và shuffle cho train."""
+    manifest = Path(cfg.paths.interim) / "split_manifest.csv"
+    loaders = {}
+    for name in SPLITS:
+        training = name == "train"
+        transform = build_train_tf(cfg) if training else build_eval_tf(cfg)
+        dataset = ASLDataset(manifest, name, cfg.data.classes, transform)
+        loaders[name] = DataLoader(
+            dataset,
+            batch_size=cfg.training.batch_size,
+            shuffle=training,
+            num_workers=cfg.training.num_workers,
+            pin_memory=torch.cuda.is_available(),
+            drop_last=False,
+            worker_init_fn=seed_worker,
+            generator=torch.Generator().manual_seed(cfg.project.seed),
+        )
+    return loaders

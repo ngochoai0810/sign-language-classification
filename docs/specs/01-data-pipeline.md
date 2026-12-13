@@ -329,6 +329,16 @@ tại trong ASL. Thêm nó vào là dạy mô hình học những ảnh sẽ kh�
 **`HorizontalFlip`.** Mặc định `augment.horizontal_flip.p: 0.0`. Chỉ bật
 khi nhóm đã xác nhận lật trái/phải vẫn giữ đúng nhãn cho bộ dữ liệu.
 
+### Cân bằng và chuẩn hóa tập train
+
+Dùng `--train-stats` trong `scripts/01_prepare_data.py` để đếm lớp và tính
+mean/std theo từng kênh RGB từ ảnh train 144×144 đã lưu, trước augmentation.
+Các thống kê tính trên pixel trong khoảng [0, 1]. Ghi kết quả vào
+`data.normalize` để cả hai nhánh model và mọi tập sử dụng cùng thông số.
+
+Với manifest hiện tại, mỗi lớp train có 390–486 ảnh. Giữ cách lấy mẫu đồng
+đều theo ảnh. Mọi thay đổi về lấy mẫu sau này chỉ áp dụng cho train.
+
 ## 9. `dataset.py` — Dataset và DataLoader
 
 ```python
@@ -344,13 +354,15 @@ def build_dataloaders(cfg: Config) -> dict[str, DataLoader]
 ```
 
 Chi tiết:
-- Đọc ảnh bằng `cv2.imread` rồi `cv2.cvtColor(..., COLOR_BGR2RGB)` — Albumentations
-  nhận RGB. Quên bước này thì màu bị đảo và pretrain mất tác dụng.
+- Đọc byte ảnh từ `path` trong manifest, giải mã bằng `cv2.imdecode` để hỗ trợ
+  đường dẫn Unicode, rồi chuyển BGR sang RGB cho Albumentations.
 - Dataset cũng lưu `self.sources` và `self.members` song song với nhãn, để bước
   đánh giá tính được accuracy tách theo nguồn.
 - `shuffle=True` chỉ cho train. `drop_last=False`.
 - `num_workers` từ config (mặc định 2 trên Colab, 0 trên Windows nếu gặp lỗi
   spawn). `pin_memory=True` khi có CUDA.
+- Mỗi DataLoader dùng generator từ seed dự án. Mỗi worker đặt seed riêng
+  cho Python, NumPy và Albumentations.
 
 ## 10. EDA bắt buộc trước khi train
 

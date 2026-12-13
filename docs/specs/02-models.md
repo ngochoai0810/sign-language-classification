@@ -157,13 +157,11 @@ bị phá ngay epoch đầu.
 `freeze_backbone` vẫn để trong API vì nó là một thí nghiệm phụ hay, nếu nhóm
 còn thời gian: so sánh feature extraction vs full fine-tuning.
 
-### Ảnh phải chuẩn hoá theo ImageNet
+### Chuẩn hóa dùng chung
 
-Trọng số pretrain được học trên ảnh normalize bằng
-`mean=(0.485, 0.456, 0.406)`, `std=(0.229, 0.224, 0.225)`. Dùng mean/std khác
-(hoặc không normalize) thì phần lớn lợi ích của pretrain mất đi. Vì vậy
-[`01-data-pipeline.md`](01-data-pipeline.md) mục 8 đặt đúng hai con số này cho
-**cả hai** nhánh — cũng để điều kiện so sánh giống nhau.
+Thí nghiệm dùng cùng bộ mean/std tính từ ảnh train của dự án cho cả hai
+nhánh. Dùng `data.normalize` từ cấu hình của lần train cho validation,
+test và inference. Xem [quy trình dữ liệu](01-data-pipeline.md) mục 8.
 
 ## 3. `registry.py` — chọn mô hình
 

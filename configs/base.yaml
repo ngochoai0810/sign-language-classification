@@ -92,11 +92,10 @@ data:
       rotate_limit: 0
       p: 0.5
 
-  # ImageNet mean/std. KHÔNG đổi — trọng số pretrain được học với đúng hai giá
-  # trị này. Xem docs/specs/02-models.md mục 2.
+  # RGB trên 11.488 ảnh train lưu sẵn, trước augmentation, theo thang [0, 1].
   normalize:
-    mean: [0.485, 0.456, 0.406]
-    std: [0.229, 0.224, 0.225]
+    mean: [0.569289, 0.544590, 0.548031]
+    std: [0.247071, 0.269273, 0.269466]
 
 model:
   name: resnet18
