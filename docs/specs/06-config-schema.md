@@ -71,7 +71,8 @@ output thì tự tạo nếu chưa có.
 | Key | Kiểu | Mặc định | Ý nghĩa | Ràng buộc |
 |---|---|---|---|---|
 | `data.classes` | list[str] | `[A … Z]` | Tập nhãn chuẩn | 26 phần tử, không trùng, chữ in hoa |
-| `data.img_size` | int | `224` | Cạnh ảnh sau resize | 32 ≤ x ≤ 512 |
+| `data.img_size` | int | `128` | Cạnh tensor đầu vào của model | 32 ≤ x ≤ 512 |
+| `data.pre_resize_size` | int | `144` | Cạnh ảnh lưu sẵn cho bước augment | Số nguyên dương |
 | `data.sources` | list[dict] | xem dưới | Các nguồn dữ liệu | ≥ 1 phần tử |
 | `data.split.train` | float | `0.70` | Tỉ lệ train | 0 < x < 1 |
 | `data.split.val` | float | `0.15` | Tỉ lệ validation | 0 < x < 1 |
@@ -107,14 +108,14 @@ mà không phải sửa code.
 |---|---|---|
 | `augment.rotate.limit` | int | `15` |
 | `augment.rotate.p` | float | `0.7` |
-| `augment.horizontal_flip.p` | float | `0.5` |
+| `augment.horizontal_flip.p` | float | `0.0` |
 | `augment.brightness_contrast.brightness_limit` | float | `0.25` |
 | `augment.brightness_contrast.contrast_limit` | float | `0.25` |
 | `augment.brightness_contrast.p` | float | `0.7` |
 | `augment.hue_saturation.hue_shift_limit` | int | `10` |
 | `augment.hue_saturation.sat_shift_limit` | int | `20` |
 | `augment.hue_saturation.val_shift_limit` | int | `15` |
-| `augment.hue_saturation.p` | float | `0.5` |
+| `augment.hue_saturation.p` | float | `0.0` |
 | `augment.shift_scale_rotate.shift_limit` | float | `0.08` |
 | `augment.shift_scale_rotate.scale_limit` | float | `0.15` |
 | `augment.shift_scale_rotate.rotate_limit` | int | `0` |

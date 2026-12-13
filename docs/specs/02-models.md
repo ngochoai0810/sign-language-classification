@@ -106,7 +106,7 @@ thứ hai luôn `stride=1`.
 
 `AdaptiveAvgPool2d` thay vì `Flatten` trực tiếp để mạng chấp nhận được nhiều
 kích thước input khác nhau — cần thiết vì `smoke.yaml` dùng ảnh 96×96 trong khi
-`base.yaml` dùng 224×224.
+`base.yaml` dùng 128×128.
 
 ### Khởi tạo trọng số
 

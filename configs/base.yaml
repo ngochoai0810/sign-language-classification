@@ -30,9 +30,8 @@ data:
   # kèm log đếm. Thứ tự index là sorted(classes): A=0 ... Z=25.
   classes: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z]
 
-  # 224 là kích thước ImageNet. Giữ nguyên cho CẢ HAI nhánh, vì nhánh pretrain
-  # phát huy tốt nhất ở đây và điều kiện so sánh phải giống nhau.
-  img_size: 224
+  # Đầu vào dùng chung cho cả hai nhánh model, cắt từ ảnh đã lưu sẵn.
+  img_size: 128
   # Kích thước ảnh lưu sẵn ở bước 5.
   pre_resize_size: 144
 
@@ -75,10 +74,9 @@ data:
     rotate:
       limit: 15
       p: 0.7
-    # Lật ngang = gộp tay trái và tay phải. Còn treo, ảnh hưởng J và Z.
-    # Xem docs/specs/09-open-decisions.md mục 3.
+    # Chỉ bật sau khi xác nhận lật trái/phải giữ đúng nhãn.
     horizontal_flip:
-      p: 0.5
+      p: 0.0
     brightness_contrast:
       brightness_limit: 0.25
       contrast_limit: 0.25
@@ -87,7 +85,7 @@ data:
       hue_shift_limit: 10
       sat_shift_limit: 20
       val_shift_limit: 15
-      p: 0.5
+      p: 0.0
     shift_scale_rotate:
       shift_limit: 0.08
       scale_limit: 0.15

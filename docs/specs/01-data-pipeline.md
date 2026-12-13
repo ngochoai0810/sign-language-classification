@@ -303,31 +303,14 @@ def build_train_tf(cfg: Config) -> A.Compose
 def build_eval_tf(cfg: Config) -> A.Compose
 ```
 
-**Train** (chỉ train, không áp cho val/test):
+**Train.** Dùng khung ảnh 144×144, xoay trong khoảng ±15°, dịch tối đa 8%,
+zoom tối đa 15% và thay đổi độ sáng, tương phản theo xác suất trong config.
+Cắt ngẫu nhiên về 128×128 với config mặc định.
 
-```python
-A.Compose([
-    A.Rotate(limit=15, border_mode=cv2.BORDER_CONSTANT, p=0.7),
-    A.HorizontalFlip(p=0.5),                 # xem cảnh báo bên dưới
-    A.RandomBrightnessContrast(brightness_limit=0.25, contrast_limit=0.25, p=0.7),
-    A.HueSaturationValue(hue_shift_limit=10, sat_shift_limit=20,
-                         val_shift_limit=15, p=0.5),
-    A.ShiftScaleRotate(shift_limit=0.08, scale_limit=0.15, rotate_limit=0, p=0.5),
-    A.Resize(cfg.data.img_size, cfg.data.img_size),
-    A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
-    ToTensorV2(),
-])
-```
+**Eval.** Validation, test và inference dùng cùng phép resize giữ tỷ lệ và
+thêm viền khi cần. Kết quả là ảnh 128×128 giữ toàn bộ khung hình.
 
-**Eval** (val và test, và **cả inference**):
-
-```python
-A.Compose([
-    A.Resize(cfg.data.img_size, cfg.data.img_size),
-    A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
-    ToTensorV2(),
-])
-```
+Cả hai dùng thông số chuẩn hóa trong config và trả về tensor RGB dạng CHW.
 
 Mọi phép biến đổi, xác suất và biên độ đều đọc từ `cfg.data.augment`, không
 hardcode trong code. Xem [`06-config-schema.md`](06-config-schema.md).
@@ -343,14 +326,8 @@ Test mô phỏng **dữ liệu thật** lúc triển khai; augment nó là tự 
 **`VerticalFlip` — tuyệt đối không dùng.** Bàn tay lật dọc là tư thế không tồn
 tại trong ASL. Thêm nó vào là dạy mô hình học những ảnh sẽ không bao giờ gặp.
 
-**`HorizontalFlip` — còn treo.** Lật ngang biến tay phải thành tay trái. Nó chỉ
-hợp lệ nếu nhóm chấp nhận gộp tay trái và tay phải thành cùng một nhãn. Nhưng
-các chữ có hướng như **J** và **Z** (vốn là ký hiệu có chuyển động) có thể bị
-ảnh hưởng. Mặc định spec đặt `p=0.5`, và việc này nằm trong
-[`09-open-decisions.md`](09-open-decisions.md) mục 3 để nhóm chốt với thầy.
-
-Nếu quyết định bỏ, đặt `augment.horizontal_flip.p: 0.0` trong config — không
-sửa code.
+**`HorizontalFlip`.** Mặc định `augment.horizontal_flip.p: 0.0`. Chỉ bật
+khi nhóm đã xác nhận lật trái/phải vẫn giữ đúng nhãn cho bộ dữ liệu.
 
 ## 9. `dataset.py` — Dataset và DataLoader
 
