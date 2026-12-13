@@ -33,6 +33,8 @@ data:
   # 224 là kích thước ImageNet. Giữ nguyên cho CẢ HAI nhánh, vì nhánh pretrain
   # phát huy tốt nhất ở đây và điều kiện so sánh phải giống nhau.
   img_size: 224
+  # Kích thước ảnh lưu sẵn ở bước 5.
+  pre_resize_size: 144
 
   sources:
     - name: grassknoted

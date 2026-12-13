@@ -288,6 +288,12 @@ nếu không `config.py` báo lỗi.
 | `source` | `grassknoted` / `asl_hg` / `self_collected` |
 | `member` | Người chụp. Tên thành viên với `self_collected`, `P1`…`P10` với `asl_hg`, rỗng với `grassknoted` |
 
+`path` và `src_path` được tính từ thư mục chứa manifest, ví dụ
+`../processed/train/A/pub1_A_000417.jpg`. Giữ nguyên cấu trúc thư mục khi
+chuyển cả bộ dữ liệu sang máy khác. Dùng `resolve_manifest_path()` trong
+`asl.data.split` để đọc đường dẫn. Trên Windows, đường dẫn qua ổ đĩa khác
+được lưu dưới dạng tuyệt đối.
+
 ## 8. `transforms.py` — augmentation
 
 Hai hàm:
