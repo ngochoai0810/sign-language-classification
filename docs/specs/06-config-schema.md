@@ -71,7 +71,8 @@ output thì tự tạo nếu chưa có.
 | Key | Kiểu | Mặc định | Ý nghĩa | Ràng buộc |
 |---|---|---|---|---|
 | `data.classes` | list[str] | `[A … Z]` | Tập nhãn chuẩn | 26 phần tử, không trùng, chữ in hoa |
-| `data.img_size` | int | `224` | Cạnh ảnh sau resize | 32 ≤ x ≤ 512 |
+| `data.img_size` | int | `128` | Cạnh tensor đầu vào của model | 32 ≤ x ≤ 512 |
+| `data.pre_resize_size` | int | `144` | Cạnh ảnh lưu sẵn cho bước augment | Số nguyên dương |
 | `data.sources` | list[dict] | xem dưới | Các nguồn dữ liệu | ≥ 1 phần tử |
 | `data.split.train` | float | `0.70` | Tỉ lệ train | 0 < x < 1 |
 | `data.split.val` | float | `0.15` | Tỉ lệ validation | 0 < x < 1 |
@@ -79,14 +80,14 @@ output thì tự tạo nếu chưa có.
 | `data.clean.min_side` | int | `64` | Bỏ ảnh có cạnh ngắn hơn | > 0 |
 | `data.clean.phash_threshold` | int | `3` | Hamming distance coi là trùng | 0 ≤ x ≤ 16 |
 | `data.clean.imbalance_warn_factor` | float | `2.0` | Cảnh báo nếu class lệch hơn N lần median | > 1 |
-| `data.normalize.mean` | list[float] | `[0.485, 0.456, 0.406]` | ImageNet mean | 3 phần tử |
-| `data.normalize.std` | list[float] | `[0.229, 0.224, 0.225]` | ImageNet std | 3 phần tử, > 0 |
+| `data.normalize.mean` | list[float] | thống kê train | Mean RGB | 3 phần tử |
+| `data.normalize.std` | list[float] | thống kê train | Std RGB | 3 phần tử, > 0 |
 
 `validate` kiểm `split.train + split.val + split.test == 1.0` (sai số 1e-6) và
 báo lỗi rõ nếu không.
 
-**Không đổi `normalize.mean/std`** trừ khi hiểu rõ hậu quả — xem
-[`02-models.md`](02-models.md) mục 2.
+Dùng `scripts/01_prepare_data.py --train-stats` với config tương ứng để
+tính lại `normalize.mean/std` khi tập train thay đổi.
 
 ### `data.sources[i]`
 
@@ -107,14 +108,14 @@ mà không phải sửa code.
 |---|---|---|
 | `augment.rotate.limit` | int | `15` |
 | `augment.rotate.p` | float | `0.7` |
-| `augment.horizontal_flip.p` | float | `0.5` |
+| `augment.horizontal_flip.p` | float | `0.0` |
 | `augment.brightness_contrast.brightness_limit` | float | `0.25` |
 | `augment.brightness_contrast.contrast_limit` | float | `0.25` |
 | `augment.brightness_contrast.p` | float | `0.7` |
 | `augment.hue_saturation.hue_shift_limit` | int | `10` |
 | `augment.hue_saturation.sat_shift_limit` | int | `20` |
 | `augment.hue_saturation.val_shift_limit` | int | `15` |
-| `augment.hue_saturation.p` | float | `0.5` |
+| `augment.hue_saturation.p` | float | `0.0` |
 | `augment.shift_scale_rotate.shift_limit` | float | `0.08` |
 | `augment.shift_scale_rotate.scale_limit` | float | `0.15` |
 | `augment.shift_scale_rotate.rotate_limit` | int | `0` |

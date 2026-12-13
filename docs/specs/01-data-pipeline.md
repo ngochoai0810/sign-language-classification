@@ -288,6 +288,12 @@ nếu không `config.py` báo lỗi.
 | `source` | `grassknoted` / `asl_hg` / `self_collected` |
 | `member` | Người chụp. Tên thành viên với `self_collected`, `P1`…`P10` với `asl_hg`, rỗng với `grassknoted` |
 
+`path` và `src_path` được tính từ thư mục chứa manifest, ví dụ
+`../processed/train/A/pub1_A_000417.jpg`. Giữ nguyên cấu trúc thư mục khi
+chuyển cả bộ dữ liệu sang máy khác. Dùng `resolve_manifest_path()` trong
+`asl.data.split` để đọc đường dẫn. Trên Windows, đường dẫn qua ổ đĩa khác
+được lưu dưới dạng tuyệt đối.
+
 ## 8. `transforms.py` — augmentation
 
 Hai hàm:
@@ -297,31 +303,14 @@ def build_train_tf(cfg: Config) -> A.Compose
 def build_eval_tf(cfg: Config) -> A.Compose
 ```
 
-**Train** (chỉ train, không áp cho val/test):
+**Train.** Dùng khung ảnh 144×144, xoay trong khoảng ±15°, dịch tối đa 8%,
+zoom tối đa 15% và thay đổi độ sáng, tương phản theo xác suất trong config.
+Cắt ngẫu nhiên về 128×128 với config mặc định.
 
-```python
-A.Compose([
-    A.Rotate(limit=15, border_mode=cv2.BORDER_CONSTANT, p=0.7),
-    A.HorizontalFlip(p=0.5),                 # xem cảnh báo bên dưới
-    A.RandomBrightnessContrast(brightness_limit=0.25, contrast_limit=0.25, p=0.7),
-    A.HueSaturationValue(hue_shift_limit=10, sat_shift_limit=20,
-                         val_shift_limit=15, p=0.5),
-    A.ShiftScaleRotate(shift_limit=0.08, scale_limit=0.15, rotate_limit=0, p=0.5),
-    A.Resize(cfg.data.img_size, cfg.data.img_size),
-    A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
-    ToTensorV2(),
-])
-```
+**Eval.** Validation, test và inference dùng cùng phép resize giữ tỷ lệ và
+thêm viền khi cần. Kết quả là ảnh 128×128 giữ toàn bộ khung hình.
 
-**Eval** (val và test, và **cả inference**):
-
-```python
-A.Compose([
-    A.Resize(cfg.data.img_size, cfg.data.img_size),
-    A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
-    ToTensorV2(),
-])
-```
+Cả hai dùng thông số chuẩn hóa trong config và trả về tensor RGB dạng CHW.
 
 Mọi phép biến đổi, xác suất và biên độ đều đọc từ `cfg.data.augment`, không
 hardcode trong code. Xem [`06-config-schema.md`](06-config-schema.md).
@@ -337,14 +326,18 @@ Test mô phỏng **dữ liệu thật** lúc triển khai; augment nó là tự 
 **`VerticalFlip` — tuyệt đối không dùng.** Bàn tay lật dọc là tư thế không tồn
 tại trong ASL. Thêm nó vào là dạy mô hình học những ảnh sẽ không bao giờ gặp.
 
-**`HorizontalFlip` — còn treo.** Lật ngang biến tay phải thành tay trái. Nó chỉ
-hợp lệ nếu nhóm chấp nhận gộp tay trái và tay phải thành cùng một nhãn. Nhưng
-các chữ có hướng như **J** và **Z** (vốn là ký hiệu có chuyển động) có thể bị
-ảnh hưởng. Mặc định spec đặt `p=0.5`, và việc này nằm trong
-[`09-open-decisions.md`](09-open-decisions.md) mục 3 để nhóm chốt với thầy.
+**`HorizontalFlip`.** Mặc định `augment.horizontal_flip.p: 0.0`. Chỉ bật
+khi nhóm đã xác nhận lật trái/phải vẫn giữ đúng nhãn cho bộ dữ liệu.
 
-Nếu quyết định bỏ, đặt `augment.horizontal_flip.p: 0.0` trong config — không
-sửa code.
+### Cân bằng và chuẩn hóa tập train
+
+Dùng `--train-stats` trong `scripts/01_prepare_data.py` để đếm lớp và tính
+mean/std theo từng kênh RGB từ ảnh train 144×144 đã lưu, trước augmentation.
+Các thống kê tính trên pixel trong khoảng [0, 1]. Ghi kết quả vào
+`data.normalize` để cả hai nhánh model và mọi tập sử dụng cùng thông số.
+
+Với manifest hiện tại, mỗi lớp train có 390–486 ảnh. Giữ cách lấy mẫu đồng
+đều theo ảnh. Mọi thay đổi về lấy mẫu sau này chỉ áp dụng cho train.
 
 ## 9. `dataset.py` — Dataset và DataLoader
 
@@ -361,13 +354,15 @@ def build_dataloaders(cfg: Config) -> dict[str, DataLoader]
 ```
 
 Chi tiết:
-- Đọc ảnh bằng `cv2.imread` rồi `cv2.cvtColor(..., COLOR_BGR2RGB)` — Albumentations
-  nhận RGB. Quên bước này thì màu bị đảo và pretrain mất tác dụng.
+- Đọc byte ảnh từ `path` trong manifest, giải mã bằng `cv2.imdecode` để hỗ trợ
+  đường dẫn Unicode, rồi chuyển BGR sang RGB cho Albumentations.
 - Dataset cũng lưu `self.sources` và `self.members` song song với nhãn, để bước
   đánh giá tính được accuracy tách theo nguồn.
 - `shuffle=True` chỉ cho train. `drop_last=False`.
 - `num_workers` từ config (mặc định 2 trên Colab, 0 trên Windows nếu gặp lỗi
   spawn). `pin_memory=True` khi có CUDA.
+- Mỗi DataLoader dùng generator từ seed dự án. Mỗi worker đặt seed riêng
+  cho Python, NumPy và Albumentations.
 
 ## 10. EDA bắt buộc trước khi train
 

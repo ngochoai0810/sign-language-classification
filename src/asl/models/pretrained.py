@@ -27,8 +27,6 @@ def build_pretrained_resnet18(num_classes: int,
     freeze_backbone vẫn để trong API vì nó là một thí nghiệm phụ hay, nếu nhóm
     còn thời gian: so sánh feature extraction vs full fine-tuning.
 
-    LƯU Ý: trọng số pretrain được học trên ảnh normalize bằng ImageNet mean/std.
-    Dùng mean/std khác thì phần lớn lợi ích của pretrain mất đi - vì vậy
-    cfg.data.normalize đặt đúng hai giá trị đó cho CẢ HAI nhánh.
+    Cả hai nhánh dùng cùng mean/std tính từ tập train trong cfg.data.normalize.
     """
     raise NotImplementedError
