@@ -5,6 +5,7 @@ Spec: docs/specs/03-training.md mục 6
 
 from __future__ import annotations
 
+from asl.engine.checkpoint import is_improvement
 
 class EarlyStopping:
     """Đếm số epoch liên tiếp không cải thiện.
@@ -19,13 +20,24 @@ class EarlyStopping:
 
     def __init__(self, patience: int = 7, mode: str = "max",
                  min_delta: float = 0.0) -> None:
-        raise NotImplementedError
+        if patience < 1 or mode not in {"min", "max"} or min_delta < 0:
+            raise ValueError("Invalid early stopping parameters")
+        self.patience = patience
+        self.mode = mode
+        self.min_delta = min_delta
+        self.best = float("-inf") if mode == "max" else float("inf")
+        self._counter = 0
 
     def step(self, value: float) -> bool:
         """Trả về True nếu nên dừng (quá patience epoch không cải thiện)."""
-        raise NotImplementedError
+        if is_improvement(value, self.best, self.mode, self.min_delta):
+            self.best = value
+            self._counter = 0
+        else:
+            self._counter += 1
+        return self._counter >= self.patience
 
     @property
     def counter(self) -> int:
         """Số epoch liên tiếp không cải thiện, để log."""
-        raise NotImplementedError
+        return self._counter

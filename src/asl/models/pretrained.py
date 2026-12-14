@@ -9,7 +9,8 @@ from torch import nn
 
 
 def build_pretrained_resnet18(num_classes: int,
-                              freeze_backbone: bool = False) -> nn.Module:
+                              freeze_backbone: bool = False,
+                              *, load_weights: bool = True) -> nn.Module:
     """resnet18(IMAGENET1K_V1) với lớp fc thay thành Linear(512, num_classes).
 
     Các bước:
@@ -29,4 +30,11 @@ def build_pretrained_resnet18(num_classes: int,
 
     Cả hai nhánh dùng cùng mean/std tính từ tập train trong cfg.data.normalize.
     """
-    raise NotImplementedError
+    from torchvision.models import ResNet18_Weights, resnet18
+
+    weights = ResNet18_Weights.IMAGENET1K_V1 if load_weights else None
+    model = resnet18(weights=weights)
+    if freeze_backbone:
+        model.requires_grad_(False)
+    model.fc = nn.Linear(model.fc.in_features, num_classes)
+    return model
