@@ -28,7 +28,7 @@ def test_metrics_by_source_va_top_confusions():
 
 
 def test_tu_choi_so_sanh_khi_lech_seed(tmp_path):
-    base = {"split_manifest_sha256": "x", "project": {"seed": 42},
+    base = {"manifest_sha256": "x", "project": {"seed": 42},
             "training": {"epochs": 25, "batch_size": 32},
             "data": {"img_size": 128, "augment": {}, "classes": ["A"]}}
     runs = []

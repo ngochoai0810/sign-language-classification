@@ -47,7 +47,7 @@ def evaluate_run(run_dir: Path, ckpt_path: Path | None = None,
     if not manifest.is_file():
         raise FileNotFoundError(f"không tìm thấy {manifest}\n  truyền --manifest <đường dẫn>")
     sha = manifest_sha256(manifest)
-    recorded = run_cfg.get("split_manifest_sha256")
+    recorded = run_cfg.get("manifest_sha256")
     if recorded and recorded != sha:
         raise ValueError("split_manifest.csv khác với lúc train, không được đánh giá.")
 

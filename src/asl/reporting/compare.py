@@ -19,7 +19,7 @@ def check_fair_comparison(run_dirs: list[Path]) -> None:
     """Kiểm checklist ở docs/specs/03-training.md mục 7 TRƯỚC KHI in bảng.
 
     Mọi dòng phải giống nhau giữa các run:
-        split_manifest_sha256, project.seed, training.epochs,
+        manifest_sha256, project.seed, training.epochs,
         training.batch_size, data.img_size, data.augment (toàn khối),
         data.classes
 
@@ -32,7 +32,7 @@ def check_fair_comparison(run_dirs: list[Path]) -> None:
     Bảng so sánh của hai run khác dữ liệu là bảng vô nghĩa, và đây đúng là loại
     lỗi mà một bảng đẹp sẽ che mất.
     """
-    keys = ["split_manifest_sha256", "project.seed", "training.epochs",
+    keys = ["manifest_sha256", "project.seed", "training.epochs",
             "training.batch_size", "data.img_size", "data.augment", "data.classes"]
     configs = []
     for run in run_dirs:

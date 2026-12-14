@@ -83,7 +83,7 @@ def load_model_for_inference(ckpt_path: Path,
     # weights_only=False vì checkpoint chứa cfg. Chỉ nạp file do nhóm tự train.
     ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
     cfg = ckpt["cfg"] if isinstance(ckpt["cfg"], Config) else Config(ckpt["cfg"])
-    model = registry.build_model(cfg)
+    model = registry.build_model(cfg, load_weights=False)
     model.load_state_dict(ckpt["state_dict"])
     model.to(device).eval()
     # Gắn kèm để predict_image gọi được build_eval_tf(cfg).
