@@ -34,10 +34,24 @@ class BasicBlock(nn.Module):
 
     def __init__(self, in_channels: int, out_channels: int,
                  stride: int = 1) -> None:
-        raise NotImplementedError
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_channels, out_channels, 3, stride, 1, bias=False)
+        self.bn1 = nn.BatchNorm2d(out_channels)
+        self.relu = nn.ReLU(inplace=True)
+        self.conv2 = nn.Conv2d(out_channels, out_channels, 3, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_channels)
+        self.downsample = None
+        if stride != 1 or in_channels != out_channels:
+            self.downsample = nn.Sequential(
+                nn.Conv2d(in_channels, out_channels, 1, stride, bias=False),
+                nn.BatchNorm2d(out_channels),
+            )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        raise NotImplementedError
+        identity = x if self.downsample is None else self.downsample(x)
+        out = self.relu(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        return self.relu(out + identity)
 
 
 class ResNet18(nn.Module):
@@ -63,11 +77,26 @@ class ResNet18(nn.Module):
     """
 
     def __init__(self, num_classes: int, in_channels: int = 3) -> None:
-        raise NotImplementedError
+        super().__init__()
+        self.in_channels = 64
+        self.conv1 = nn.Conv2d(in_channels, 64, 7, 2, 3, bias=False)
+        self.bn1 = nn.BatchNorm2d(64)
+        self.relu = nn.ReLU(inplace=True)
+        self.maxpool = nn.MaxPool2d(3, 2, 1)
+        self.layer1 = self._make_layer(64, 2, 1)
+        self.layer2 = self._make_layer(128, 2, 2)
+        self.layer3 = self._make_layer(256, 2, 2)
+        self.layer4 = self._make_layer(512, 2, 2)
+        self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
+        self.fc = nn.Linear(512, num_classes)
+        self._init_weights()
 
     def _make_layer(self, out_channels: int, blocks: int,
                     stride: int) -> nn.Sequential:
-        raise NotImplementedError
+        layers = [BasicBlock(self.in_channels, out_channels, stride)]
+        self.in_channels = out_channels
+        layers.extend(BasicBlock(out_channels, out_channels) for _ in range(blocks - 1))
+        return nn.Sequential(*layers)
 
     def _init_weights(self) -> None:
         """Kaiming normal cho Conv2d, (1, 0) cho BatchNorm, normal(0, 0.01) cho Linear.
@@ -82,7 +111,17 @@ class ResNet18(nn.Module):
 
         KHÔNG nạp bất kỳ trọng số pretrain nào vào đây.
         """
-        raise NotImplementedError
+        for module in self.modules():
+            if isinstance(module, nn.Conv2d):
+                nn.init.kaiming_normal_(module.weight, mode="fan_out", nonlinearity="relu")
+            elif isinstance(module, nn.BatchNorm2d):
+                nn.init.ones_(module.weight)
+                nn.init.zeros_(module.bias)
+            elif isinstance(module, nn.Linear):
+                nn.init.normal_(module.weight, 0, 0.01)
+                nn.init.zeros_(module.bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        raise NotImplementedError
+        x = self.maxpool(self.relu(self.bn1(self.conv1(x))))
+        x = self.layer4(self.layer3(self.layer2(self.layer1(x))))
+        return self.fc(torch.flatten(self.avgpool(x), 1))

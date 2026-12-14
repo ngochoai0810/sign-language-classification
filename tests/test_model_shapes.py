@@ -1,47 +1,81 @@
-"""Kiểm shape và số tham số của hai nhánh mô hình.
-
-Spec: docs/specs/02-models.md, docs/specs/07-conventions.md mục 8
-"""
+"""ResNet architecture and offline construction checks."""
+import ast
+import inspect
 
 import pytest
+import torch
+from torchvision.models import resnet18
+
+from asl.config import load_config
+from asl.models import resnet18_scratch
+from asl.models.pretrained import build_pretrained_resnet18
+from asl.models.registry import build_model, count_parameters
+from asl.models.resnet18_scratch import BasicBlock, ResNet18
 
 
-@pytest.mark.parametrize("pretrained", [False, True])
-def test_forward_shape(pretrained):
-    """Input (2, 3, 224, 224) -> output (2, 26) cho cả hai nhánh."""
-    raise NotImplementedError
+@pytest.fixture(autouse=True)
+def limit_threads():
+    before = torch.get_num_threads()
+    torch.set_num_threads(2)
+    yield
+    torch.set_num_threads(before)
 
 
-def test_scratch_param_count():
-    """Nhánh tự viết có khoảng 11,1 - 11,3 triệu tham số.
+@pytest.mark.parametrize('pretrained', [False, True])
+@pytest.mark.parametrize('size', [96, 128, 224])
+def test_forward_shape(pretrained, size):
+    cfg = load_config('configs/base.yaml', {'model.pretrained': pretrained})
+    model = build_model(cfg, load_weights=False).eval()
+    with torch.no_grad():
+        assert model(torch.randn(2, 3, size, size)).shape == (2, 26)
 
-    Lệch nhiều nghĩa là sai cấu trúc: kiểm lại số block mỗi stage ([2,2,2,2])
-    và số channel ([64,128,256,512]).
-    """
-    raise NotImplementedError
 
-
-def test_forward_with_smoke_img_size():
-    """Forward không lỗi với img_size=96.
-
-    AdaptiveAvgPool2d phải cho mạng chấp nhận nhiều kích thước input, vì
-    smoke.yaml dùng 96x96 còn base.yaml dùng 224x224.
-    """
-    raise NotImplementedError
+def test_scratch_param_count_and_architecture():
+    model = ResNet18(26)
+    reference = resnet18(weights=None, num_classes=26)
+    assert 11_100_000 < count_parameters(model)[0] < 11_300_000
+    assert count_parameters(model) == count_parameters(reference)
+    # Loading identical weights makes both independent forward implementations agree.
+    model.load_state_dict(reference.state_dict())
+    model.eval()
+    reference.eval()
+    image = torch.randn(2, 3, 128, 128)
+    with torch.no_grad():
+        torch.testing.assert_close(model(image), reference(image))
 
 
 def test_scratch_does_not_import_torchvision_models():
-    """resnet18_scratch.py KHÔNG được import torchvision.models.
+    tree = ast.parse(inspect.getsource(resnet18_scratch))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            assert all(not item.name.startswith('torchvision') for item in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            assert not (node.module or '').startswith('torchvision')
 
-    Đọc source của file và kiểm bằng ast. Đây là yêu cầu của đề bài.
-    """
-    raise NotImplementedError
+
+def test_skip_connection():
+    block = BasicBlock(3, 8, stride=2)
+    output = block(torch.randn(2, 3, 16, 16, requires_grad=True))
+    assert output.shape == (2, 8, 8, 8)
+    output.sum().backward()
+    assert block.conv1.weight.grad is not None
+    assert block.downsample[0].weight.grad is not None
 
 
-def test_both_branches_same_param_count():
-    """Hai nhánh cùng kiến trúc nên số tham số gần như y hệt.
+def test_freeze_backbone():
+    model = build_pretrained_resnet18(26, freeze_backbone=True, load_weights=False)
+    assert all(p.requires_grad == name.startswith('fc.') for name, p in model.named_parameters())
 
-    Một câu hỏi vấn đáp hay: khác biệt nằm hoàn toàn ở GIÁ TRỊ trọng số ban
-    đầu, không ở số lượng.
-    """
-    raise NotImplementedError
+
+def test_pretrained_requests_imagenet_v1(monkeypatch):
+    import torchvision.models as models
+    original = models.resnet18
+    seen = []
+
+    def fake(*, weights):
+        seen.append(weights)
+        return original(weights=None)
+
+    monkeypatch.setattr(models, 'resnet18', fake)
+    build_pretrained_resnet18(26)
+    assert seen == [models.ResNet18_Weights.IMAGENET1K_V1]

@@ -25,9 +25,27 @@ history.csv, model_summary.txt, class_names.json, train.log.
 
 import _bootstrap  # noqa: F401
 
+import argparse
+from pathlib import Path
+
+from asl.config import load_config
+from asl.engine.trainer import fit
+
 
 def main() -> None:
-    raise NotImplementedError
+    parser = argparse.ArgumentParser(description="Train ResNet18 and save checkpoints/history")
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    parser.add_argument("--resume", type=Path)
+    args = parser.parse_args()
+    overrides = {}
+    for option in args.set:
+        key, separator, value = option.partition("=")
+        if not separator or not key:
+            parser.error("--set requires KEY=VALUE")
+        overrides[key] = value
+    cfg = load_config(args.config, overrides)
+    print(fit(cfg, resume=args.resume))
 
 
 if __name__ == "__main__":
