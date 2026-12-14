@@ -20,11 +20,35 @@ top-1, vì độ tin cậy thấp là tín hiệu mô hình đang do dự giữa
 nhau (ví dụ M và N).
 """
 
+import argparse
+import sys
+from pathlib import Path
+
 import _bootstrap  # noqa: F401
+
+from asl.config import setup_logging
+from asl.inference.predict import list_images, load_model_for_inference, predict_batch
 
 
 def main() -> None:
-    raise NotImplementedError
+    p = argparse.ArgumentParser(description="Predict ảnh mới bằng best.pth")
+    p.add_argument("--ckpt", required=True, type=Path)
+    group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--image", type=Path, help="một ảnh")
+    group.add_argument("--dir", type=Path, help="cả folder ảnh")
+    p.add_argument("--topk", type=int, default=3)
+    p.add_argument("--device", choices=["cuda", "cpu"])
+    a = p.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    setup_logging()
+    model, names, size = load_model_for_inference(a.ckpt, a.device)
+    paths = [a.image] if a.image else list_images(a.dir)
+    if not paths:
+        p.error(f"không có ảnh trong {a.dir}")
+    print(f"{'ảnh':<20}{'dự đoán':<10}{'tin cậy':<10}top-{a.topk}")
+    for r in predict_batch(model, paths, names, size, model.info["device"], a.topk):
+        top = " | ".join(f"{c} {v:.3f}" for c, v in r["topk"])
+        print(f"{r['path'].name:<20}{r['class']:<10}{r['confidence']:<10.3f}{top}")
 
 
 if __name__ == "__main__":

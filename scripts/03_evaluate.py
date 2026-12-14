@@ -23,11 +23,28 @@ Test set chạy ĐÚNG MỘT LẦN, dùng best.pth. Không xem kết quả test 
 chỉnh hyperparameter - đó là việc của validation.
 """
 
+import argparse
+import sys
+from pathlib import Path
+
 import _bootstrap  # noqa: F401
+
+from asl.config import set_seed, setup_logging
+from asl.reporting.evaluate import evaluate_run
 
 
 def main() -> None:
-    raise NotImplementedError
+    p = argparse.ArgumentParser(description="Đánh giá một run trên tập test")
+    p.add_argument("--run", required=True, type=Path, help="folder của run")
+    p.add_argument("--ckpt", type=Path, help="mặc định <run>/best.pth")
+    p.add_argument("--manifest", type=Path,
+                   help="split_manifest.csv, khi đánh giá trên máy khác máy train")
+    a = p.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    setup_logging()
+    set_seed(42)
+    r = evaluate_run(a.run, a.ckpt, a.manifest)
+    print(f"test_accuracy {r['test_accuracy']:.4f} | macro_f1 {r['test_macro_f1']:.4f}")
 
 
 if __name__ == "__main__":
