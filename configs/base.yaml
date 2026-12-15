@@ -1,26 +1,17 @@
 # Config nền. Không chạy trực tiếp file này.
-# Ba file kia (resnet18_scratch, resnet18_pretrained, smoke) extends từ đây.
+# Các cấu hình ResNet-18 scratch, MobileNetV2 scratch và smoke kế thừa từ đây.
 # Schema đầy đủ: docs/specs/06-config-schema.md
 
 project:
   name: sign-language-classification
   seed: 42
 
-# Dataset đặt NGOÀI OneDrive (chốt 2026-12-01). Lý do: data/processed chứa
-# khoảng 27.000 file ảnh nhỏ, OneDrive đồng bộ từng file một nên sẽ treo hoặc
-# chạy cả đêm, và chạy lại 01_prepare_data.py là nó sync lại toàn bộ. Ổ C: cũng
-# chỉ còn ~17 GB. Xem docs/specs/09-open-decisions.md mục 4.
-#
-# Đổi ổ thì phải đổi CẢ 4 khoá dưới đây VÀ 3 khoá root trong data.sources,
-# cộng 3 root trong configs/smoke.yaml.
-#
-# demo và outputs giữ trong dự án: data/demo chỉ có 26 ảnh nhẹ, còn outputs là
-# biểu đồ và bảng kết quả mà cả nhóm cần xem chung.
+# Đường dẫn tương đối được tính từ gốc dự án, dùng được trên Windows và Colab.
 paths:
-  raw_public: D:/asl-data/raw/public
-  raw_self: D:/asl-data/raw/self_collected
-  interim: D:/asl-data/interim
-  processed: D:/asl-data/processed
+  raw_public: data/raw/public
+  raw_self: data/raw/self_collected
+  interim: data/interim
+  processed: data/processed
   demo: data/demo
   outputs: outputs
 
@@ -30,29 +21,21 @@ data:
   # kèm log đếm. Thứ tự index là sorted(classes): A=0 ... Z=25.
   classes: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z]
 
-  # Đầu vào dùng chung cho cả hai nhánh model, cắt từ ảnh đã lưu sẵn.
-  img_size: 128
+  # Đầu vào dùng chung, giữ toàn khung và tỷ lệ ảnh.
+  img_size: 224
   # Kích thước ảnh lưu sẵn ở bước 5.
-  pre_resize_size: 144
+  pre_resize_size: 224
 
   sources:
-    - name: grassknoted
+    - name: asl_alphabet
       adapter: grassknoted
-      root: D:/asl-data/raw/public/grassknoted/asl_alphabet_train
+      root: data/raw/public/asl_alphabet
       prefix: pub1_
-      n_per_class: 500
-
-    # Nếu ASL-HG tải không được, đổi cả khối này sang american_hand_signs.
-    # Xem docs/specs/09-open-decisions.md mục 7.
-    - name: asl_hg
-      adapter: asl_hg
-      root: D:/asl-data/raw/public/asl_hg
-      prefix: pub2_
-      n_per_class: 500
+      n_per_class: null
 
     - name: self_collected
       adapter: imagefolder
-      root: D:/asl-data/raw/self_collected
+      root: data/raw/self_collected
       prefix: self_
       n_per_class: null        # null = lấy hết, không subsample
 
@@ -61,6 +44,15 @@ data:
     train: 0.70
     val: 0.15
     test: 0.15
+
+  preparation:
+    mode: curated
+    self_train_copies: 3
+    # Mỗi người nằm trong một tập. Tỷ lệ thực tế phụ thuộc số ảnh của từng người.
+    member_split:
+      thuanbui: train
+      thanh: val
+      lenovo: test
 
   clean:
     min_side: 64                   # bỏ ảnh có cạnh ngắn hơn
@@ -71,6 +63,8 @@ data:
   # KHÔNG có vertical_flip: bàn tay lật dọc là tư thế không tồn tại trong ASL.
   # Thêm key đó vào đây sẽ bị config.py từ chối.
   augment:
+    # Ảnh tăng cường đã lưu trong processed/train, chỉ normalize khi nạp train.
+    online_enabled: false
     rotate:
       limit: 15
       p: 0.7
@@ -92,10 +86,10 @@ data:
       rotate_limit: 0
       p: 0.5
 
-  # RGB trên 11.488 ảnh train lưu sẵn, trước augmentation, theo thang [0, 1].
+  # Giá trị chính xác được nạp từ data/interim/preparation.json sau tiền xử lý.
   normalize:
-    mean: [0.569289, 0.544590, 0.548031]
-    std: [0.247071, 0.269273, 0.269466]
+    mean: [0.48380014178074443, 0.466578197538457, 0.47672501098572156]
+    std: [0.24793352825276538, 0.26822196243783525, 0.2744193347817317]
 
 model:
   name: resnet18
@@ -103,7 +97,7 @@ model:
   freeze_backbone: false     # chỉ có tác dụng khi pretrained: true
 
 training:
-  epochs: 25                 # trong khoảng 20-30 đề bài yêu cầu
+  epochs: 20
   batch_size: 32             # giảm xuống 16 nếu hết VRAM
   lr: 1.0e-3                 # override trong từng file config run
   weight_decay: 1.0e-4
@@ -120,6 +114,7 @@ training:
     patience: 3
 
   checkpoint:
+    every_n_epochs: 2
     monitor: val_accuracy
     mode: max                # phải là max vì accuracy càng cao càng tốt
     save_best_only: true

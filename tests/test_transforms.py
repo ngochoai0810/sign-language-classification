@@ -19,7 +19,8 @@ CONFIG = Path(__file__).resolve().parents[1] / "configs" / "base.yaml"
 
 @pytest.fixture
 def cfg():
-    return load_config(CONFIG)
+    return load_config(CONFIG, {"data.img_size": 128, "data.pre_resize_size": 144,
+                                "data.augment.online_enabled": True})
 
 
 @pytest.fixture
@@ -121,6 +122,9 @@ def test_dataloaders_read_each_split_and_preserve_eval_order(tmp_path, cfg):
 
     loader_cfg = load_config(CONFIG, {
         "paths.interim": str(interim),
+        "data.img_size": 128,
+        "data.pre_resize_size": 144,
+        "data.augment.online_enabled": True,
         "data.classes": cfg.data.classes[::-1],
         "training.batch_size": 2,
         "training.num_workers": 0,
@@ -138,7 +142,7 @@ def test_dataloaders_read_each_split_and_preserve_eval_order(tmp_path, cfg):
         assert images_batch.dtype == torch.float32
         assert labels.dtype == torch.long
 
-    expected_rgb = (color / 255 - np.array(cfg.data.normalize.mean)) / np.array(cfg.data.normalize.std)
+    expected_rgb = (color / 255 - np.array(loader_cfg.data.normalize.mean)) / np.array(loader_cfg.data.normalize.std)
     for split, expected_labels in (("val", [25, 0]), ("test", [10])):
         loader = loaders[split]
         assert isinstance(loader.sampler, SequentialSampler)

@@ -43,13 +43,27 @@ def save_checkpoint(path: Path, model: nn.Module, optimizer,
             return [plain(item) for item in value]
         return value
 
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = dict(state_dict=model.state_dict(), optimizer_state=optimizer.state_dict(),
+    payload = dict(state_dict=model.state_dict(),
                    epoch=epoch, val_acc=val_acc, class_names=class_names,
                    img_size=cfg.data.img_size, cfg=plain(cfg.to_dict()),
                    model_name=cfg.model.name, pretrained=cfg.model.pretrained,
                    **training_state)
+    if optimizer is not None:
+        payload["optimizer_state"] = optimizer.state_dict()
+    write_checkpoint(path, payload)
+
+
+def weights_payload(checkpoint: dict[str, Any]) -> dict[str, Any]:
+    """Giữ trọng số và thông tin dựng mô hình để suy luận."""
+    keys = ('state_dict', 'epoch', 'val_acc', 'class_names', 'img_size',
+            'cfg', 'model_name', 'pretrained')
+    return {key: checkpoint[key] for key in keys}
+
+
+def write_checkpoint(path: Path, payload: dict[str, Any]) -> None:
+    """Chỉ thay checkpoint cũ sau khi ghi xong tập tin mới."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     try:
         torch.save(payload, temporary)

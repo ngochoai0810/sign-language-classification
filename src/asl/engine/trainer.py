@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import random
+import shutil
 import time
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +18,8 @@ from torch.utils.data import DataLoader, Subset
 
 from asl.config import Config, dump_config, set_seed, setup_logging
 from asl.data.dataset import build_dataloaders
-from asl.engine.checkpoint import is_improvement, load_checkpoint, save_checkpoint
+from asl.engine.checkpoint import (is_improvement, load_checkpoint, save_checkpoint,
+                                   weights_payload, write_checkpoint)
 from asl.engine.early_stopping import EarlyStopping
 from asl.models.registry import build_model, count_parameters, summarize
 
@@ -153,9 +155,12 @@ def _validate_resume(cfg, previous):
 
 
 def fit(cfg: Config, resume: Path | None = None) -> Path:
-    """Save loss/accuracy history and best/last checkpoints after every epoch."""
+    """Train, giữ checkpoint tốt nhất và lưu trạng thái theo lịch của config."""
     if cfg.training.epochs < 1 or cfg.training.batch_size < 1:
         raise ValueError('epochs and batch_size must be positive')
+    interval = cfg.training.checkpoint.get('every_n_epochs', 0)
+    if type(interval) is not int or interval < 0:
+        raise ValueError('training.checkpoint.every_n_epochs must be a nonnegative integer')
     set_seed(cfg.project.seed)
     if cfg.training.get('cpu_threads') is not None:
         torch.set_num_threads(int(cfg.training.cpu_threads))
@@ -163,11 +168,13 @@ def fit(cfg: Config, resume: Path | None = None) -> Path:
     cfg.raw['manifest_sha256'] = hashlib.sha256(manifest.read_bytes()).hexdigest()
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     checkpoint = load_checkpoint(resume) if resume is not None else None
+    portable_resume = checkpoint is not None and 'history_rows' in checkpoint
     if checkpoint:
         _validate_resume(cfg, checkpoint['cfg'])
-    run = Path(resume).resolve().parent if resume is not None else (
-        Path(cfg.paths.outputs) / 'runs' / make_run_id(cfg))
-    run.mkdir(parents=True, exist_ok=resume is not None)
+    in_place = resume is not None and not portable_resume
+    run = (Path(resume).resolve().parent if in_place else
+           Path(cfg.paths.outputs) / 'runs' / make_run_id(cfg))
+    run.mkdir(parents=True, exist_ok=in_place)
     setup_logging(run / 'train.log')
     LOG.info('Device=%s | manifest SHA256=%s', device, cfg.manifest_sha256)
     loaders = build_training_dataloaders(cfg)
@@ -187,6 +194,11 @@ def fit(cfg: Config, resume: Path | None = None) -> Path:
     best_val_acc, start = -math.inf, 1
     classes = sorted(cfg.data.classes)
     history = run / 'history.csv'
+    rows = []
+    hardware = checkpoint.get('training_hardware', []) if checkpoint else []
+    device_name = torch.cuda.get_device_name(0) if device == 'cuda' else 'CPU'
+    if device_name not in hardware:
+        hardware.append(device_name)
     if checkpoint:
         model.load_state_dict(checkpoint['state_dict'])
         optimizer.load_state_dict(checkpoint['optimizer_state'])
@@ -196,10 +208,26 @@ def fit(cfg: Config, resume: Path | None = None) -> Path:
         best, best_val_acc = checkpoint['best_metric'], checkpoint['best_val_acc']
         early.best, early._counter = checkpoint['early_best'], checkpoint['early_counter']
         start = checkpoint['epoch'] + 1
-        if not history.is_file():
-            raise FileNotFoundError('Resume requires history.csv next to the checkpoint')
-        with history.open(encoding='utf-8', newline='') as handle:
-            rows = list(csv.DictReader(handle))
+        if portable_resume:
+            # Run mới cho phép quay lại một mốc cũ và giữ nguyên run ban đầu.
+            rows = checkpoint['history_rows']
+            best_checkpoint = checkpoint['best_checkpoint']
+            if best_checkpoint is None:
+                best_checkpoint = weights_payload(checkpoint)
+            write_checkpoint(run / 'best.pth', best_checkpoint)
+            for epoch in range(interval, start, interval):
+                name = f'epoch_{epoch:02d}.pth'
+                previous = Path(resume).parent / name
+                if previous.is_file():
+                    shutil.copyfile(previous, run / name)
+            current_name = f'epoch_{checkpoint["epoch"]:02d}.pth'
+            if not (run / current_name).exists():
+                shutil.copyfile(resume, run / current_name)
+        else:
+            if not history.is_file():
+                raise FileNotFoundError('Resume requires history.csv next to the checkpoint')
+            with history.open(encoding='utf-8', newline='') as handle:
+                rows = list(csv.DictReader(handle))
         if not rows or int(rows[-1]['epoch']) != start - 1:
             raise ValueError('history.csv does not end at checkpoint epoch; use last.pth')
         torch.set_rng_state(checkpoint['torch_rng'])
@@ -208,12 +236,15 @@ def fit(cfg: Config, resume: Path | None = None) -> Path:
             torch.cuda.set_rng_state_all(checkpoint['cuda_rng'])
         for name, state in checkpoint['loader_rng'].items():
             loaders[name].generator.set_state(state)
-    else:
+    if not in_place:
         (run / 'class_names.json').write_text(json.dumps(classes), encoding='utf-8')
         (run / 'model_summary.txt').write_text(summarize(model, cfg.data.img_size), encoding='utf-8')
         with history.open('w', encoding='utf-8', newline='') as handle:
-            csv.DictWriter(handle, fieldnames=HISTORY_FIELDS).writeheader()
+            writer = csv.DictWriter(handle, fieldnames=HISTORY_FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
     dump_config(cfg, run / 'config.yaml')
+    (run / 'training_hardware.json').write_text(json.dumps(hardware), encoding='utf-8')
     LOG.info('Parameters (total, trainable): %s', count_parameters(model))
     for epoch in range(start, cfg.training.epochs + 1):
         dataset = loaders['train'].dataset
@@ -237,16 +268,29 @@ def fit(cfg: Config, resume: Path | None = None) -> Path:
                    epoch_time_s=time.perf_counter() - started)
         with history.open('a', encoding='utf-8', newline='') as handle:
             csv.DictWriter(handle, fieldnames=HISTORY_FIELDS).writerow(row)
+        rows.append(row)
         state = dict(best_metric=best, best_val_acc=best_val_acc,
                      scheduler_state=scheduler.state_dict() if scheduler else None,
                      scaler_state=scaler.state_dict(), early_best=early.best,
                      early_counter=early.counter, torch_rng=torch.get_rng_state(),
                      python_rng=random.getstate(),
                      cuda_rng=torch.cuda.get_rng_state_all() if device == 'cuda' else [],
-                     loader_rng={name: loader.generator.get_state() for name, loader in loaders.items()})
+                     loader_rng={name: loader.generator.get_state() for name, loader in loaders.items()},
+                     training_hardware=hardware)
         if improved:
-            save_checkpoint(run / 'best.pth', model, optimizer, epoch, val['acc'], cfg, classes, **state)
-        save_checkpoint(run / 'last.pth', model, optimizer, epoch, val['acc'], cfg, classes, **state)
+            if interval:
+                # best.pth chỉ cần trọng số và metadata để dựng model khi demo.
+                save_checkpoint(run / 'best.pth', model, None, epoch, val['acc'], cfg, classes)
+            else:
+                save_checkpoint(run / 'best.pth', model, optimizer, epoch, val['acc'], cfg, classes, **state)
+        if interval and epoch % interval == 0:
+            # Giữ cả best tại thời điểm lưu để checkpoint tự đủ thông tin restore.
+            best_checkpoint = None if improved else load_checkpoint(run / 'best.pth')
+            save_checkpoint(run / f'epoch_{epoch:02d}.pth', model, optimizer, epoch,
+                            val['acc'], cfg, classes, history_rows=rows,
+                            best_checkpoint=best_checkpoint, **state)
+        elif not interval:
+            save_checkpoint(run / 'last.pth', model, optimizer, epoch, val['acc'], cfg, classes, **state)
         LOG.info('Epoch %d/%d: train loss=%.4f acc=%.4f | val loss=%.4f acc=%.4f | %.1fs%s',
                  epoch, cfg.training.epochs, train['loss'], train['acc'], val['loss'],
                  val['acc'], row['epoch_time_s'], ' | saved best' if improved else '')

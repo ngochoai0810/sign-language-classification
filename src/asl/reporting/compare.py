@@ -109,7 +109,8 @@ def write_comparison(rows: list[dict], md_path: Path,
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     headers = list(rows[0])
     lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
-    lines += ["| " + " | ".join(r[h] for h in headers) + " |" for r in rows]
+    lines += ["| " + " | ".join(str(r[h]) if r[h] is not None else "" for h in headers)
+              + " |" for r in rows]
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     with csv_path.open("w", encoding="utf-8-sig", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=headers)

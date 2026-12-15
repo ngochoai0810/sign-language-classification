@@ -61,6 +61,13 @@ def main() -> None:
         print(f"Đã lưu {count:,d} ảnh {size}×{size} trong {cfg.paths.processed}")
         return
 
+    mode = cfg.data.get("preparation", {}).get("mode", "legacy")
+    if mode == "curated" and not args.skip_ingest and args.merged_dir is None:
+        from asl.data.prepare_curated import prepare_curated
+
+        prepare_curated(cfg)
+        return
+
     root = args.merged_dir
     if root is None and not args.skip_ingest:
         from asl.data.clean import clean
@@ -72,6 +79,7 @@ def main() -> None:
         clean(cfg, root)
 
     manifest = split(cfg, root)
+    resize_manifest(manifest, Path(cfg.paths.processed), cfg.data.pre_resize_size)
     with manifest.open(encoding="utf-8", newline="") as handle:
         counts = Counter((row["class"], row["split"]) for row in csv.DictReader(handle))
 

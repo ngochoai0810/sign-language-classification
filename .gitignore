@@ -33,3 +33,6 @@ env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local Python dependencies and maintenance tools
+/.runtime/

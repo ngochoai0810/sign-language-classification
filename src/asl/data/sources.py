@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from asl.config import Config
-from asl.data._common import (INDEX_NAME, class_dirs, iter_images,
+from asl.data._common import (INDEX_NAME, class_dirs, iter_images, read_index,
                               link_or_copy, write_index)
 from asl.data.clean import HashCache, select_diverse
 
@@ -153,6 +153,8 @@ def _generic_ingest(src_root: Path, dst_root: Path, cfg: Config, prefix: str,
                     len(classes), " ".join(missing))
 
     counter = 0
+    existing_people = {Path(r["path"]).name: r.get("member", "")
+                       for r in read_index(src_root)} if (src_root / "_index.csv").is_file() else {}
     for cls in sorted(classes):
         folder = found_dirs.get(cls)
         if folder is None:
@@ -169,7 +171,7 @@ def _generic_ingest(src_root: Path, dst_root: Path, cfg: Config, prefix: str,
                 rep.short_of_target[cls] = short
 
         for f in files:
-            member = (member_of(f.name) or "") if member_of else ""
+            member = (existing_people.get(f.name) or member_of(f.name) or "") if member_of else ""
             counter += 1
             _emit(f, cls, counter, prefix, dst_root, member, index_rows)
 

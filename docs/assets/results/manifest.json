@@ -1,0 +1,133 @@
+{
+  "evaluation_kind": "posthoc_selected_hand_crop",
+  "manifest_sha256": "aa3bd66b8c03925859b61ea60843c0a83e077f7d2973c5b8dd2ab17e8d5b7654",
+  "n_test": 2465,
+  "images": [
+    {
+      "image": "docs/assets/results/model_comparison.png",
+      "model": null,
+      "source_figure": "figures/model_comparison.png",
+      "sha256": "71d078133d7075f9877cb654d5170bdb299327775b60d544b4409e2d4d82b366"
+    },
+    {
+      "image": "docs/assets/results/accuracy_by_source.png",
+      "model": null,
+      "source_figure": "figures/accuracy_by_source.png",
+      "sha256": "f9a086c46d18ef7fc365013e0643e2e41794ba55e623e3288d6cab6b8781327a"
+    },
+    {
+      "image": "docs/assets/results/evaluation_versions.png",
+      "model": null,
+      "source_figure": "figures/evaluation_versions.png",
+      "sha256": "9ff8504f0b52779f4c14bc2c670ae8ab503ba727f5c9135a025bbeb53ab3f077"
+    },
+    {
+      "image": "docs/assets/results/per_class_f1.png",
+      "model": null,
+      "source_figure": "figures/per_class_f1.png",
+      "sha256": "215782ac091fe00c5d5cba6b5476eba23ff24bca602d2cb263471bd3a3ed5088"
+    },
+    {
+      "image": "docs/assets/results/counts_by_split.png",
+      "model": null,
+      "source_figure": "figures/counts_by_split.png",
+      "sha256": "8be5886f48627f7749118c01edac37f08da2e270291e7d4986b665a390e95823"
+    },
+    {
+      "image": "docs/assets/results/self_class_coverage.png",
+      "model": null,
+      "source_figure": "figures/self_class_coverage.png",
+      "sha256": "fc7bbf0ed260cf3616b632e9882f21273573cd6f8026a28fff35f5f95ba5a38d"
+    },
+    {
+      "image": "docs/assets/results/augmentation_examples.jpg",
+      "model": null,
+      "source_figure": "figures/augmentation_examples.jpg",
+      "sha256": "d9924caf0da65d83e28554128a85fb36e3950bf23b708ea89a55eedea449a353"
+    },
+    {
+      "image": "docs/assets/results/test_crop_examples.jpg",
+      "model": null,
+      "source_figure": "figures/test_crop_examples.jpg",
+      "sha256": "475c478d4a48e6e9ea2461befb0a5cf978986d64dfa5f413638d66bcb7e1400f"
+    },
+    {
+      "image": "docs/assets/results/resnet18_curves.png",
+      "model": "resnet18",
+      "source_figure": "figures/curves.png",
+      "sha256": "56497c853167c2acb9c4d8ff02585170e1b93ad45a372bc5a9ef5bc068303790"
+    },
+    {
+      "image": "docs/assets/results/resnet18_confusion_matrix.png",
+      "model": "resnet18",
+      "source_figure": "figures/confusion_matrix.png",
+      "sha256": "e0f043dae3faa3f1ec72c088c55dfc389ef91eace1005eb1e7fee67b7626f201"
+    },
+    {
+      "image": "docs/assets/results/resnet18_error_grid.png",
+      "model": "resnet18",
+      "source_figure": "figures/error_grid.png",
+      "sha256": "2c76c8f717d803d418e006bafc61e5a9824cdf1c3cbf211654539b990af062d0"
+    },
+    {
+      "image": "docs/assets/results/mobilenet_v2_curves.png",
+      "model": "mobilenet_v2",
+      "source_figure": "figures/curves.png",
+      "sha256": "ea78861050c11a97bb617732f6f1034bc4547a7101686cd8c363e8641c290b3d"
+    },
+    {
+      "image": "docs/assets/results/mobilenet_v2_confusion_matrix.png",
+      "model": "mobilenet_v2",
+      "source_figure": "figures/confusion_matrix.png",
+      "sha256": "a460cd8316a759cb4ab695123a83d372d8ace9b4c489d806e769b23c4a675da2"
+    },
+    {
+      "image": "docs/assets/results/mobilenet_v2_error_grid.png",
+      "model": "mobilenet_v2",
+      "source_figure": "figures/error_grid.png",
+      "sha256": "de295d674ced73a3b970bbc336826d0559a26b70f3ae94353d1ac11ea6894285"
+    },
+    {
+      "image": "docs/assets/results/compare_accuracy.png",
+      "model": null,
+      "source_figure": "figures/compare_accuracy.png",
+      "sha256": "c3206e93babd9a19fa285fa3f10c17d745bde89db4f6935a1399596574064151"
+    },
+    {
+      "image": "docs/assets/results/compare_macro_f1.png",
+      "model": null,
+      "source_figure": "figures/compare_macro_f1.png",
+      "sha256": "504aa2c9c0a2ab7f608af6bebf60dcbc74632cc8597b07bb6ed031170a37f4fa"
+    },
+    {
+      "image": "docs/assets/results/compare_parameters.png",
+      "model": null,
+      "source_figure": "figures/compare_parameters.png",
+      "sha256": "8464bfb87892950120bf62278be6e4000ebb3c4fee140cbbfd1cc3e6ebe346e8"
+    },
+    {
+      "image": "docs/assets/results/compare_weights_size.png",
+      "model": null,
+      "source_figure": "figures/compare_weights_size.png",
+      "sha256": "8705662d9da3a495e584cc9f25e2b2f0bca016961b51849ba0a2675b33bbc594"
+    },
+    {
+      "image": "docs/assets/results/compare_inference_time.png",
+      "model": null,
+      "source_figure": "figures/compare_inference_time.png",
+      "sha256": "1824c9d64831f5b3940e1551e9592a374ca7e3e79637c66085d3db5f278d4a84"
+    },
+    {
+      "image": "docs/assets/results/compare_training_time.png",
+      "model": null,
+      "source_figure": "figures/compare_training_time.png",
+      "sha256": "e67f9d4e6a5fc95911c1bca3853efe37641946723bfed3bb5896765dc7d5c732"
+    },
+    {
+      "image": "docs/assets/results/compare_self_accuracy.png",
+      "model": null,
+      "source_figure": "figures/compare_self_accuracy.png",
+      "sha256": "4a8ca601e6883744a6fa97cede17bc6ab7f0faa75225d1f8c5c2817438e57412"
+    }
+  ]
+}

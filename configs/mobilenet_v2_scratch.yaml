@@ -1,0 +1,6 @@
+# MobileNetV2 tự viết, khởi tạo ngẫu nhiên, dùng chung cấu hình với baseline.
+extends: resnet18_scratch.yaml
+
+model:
+  name: mobilenet_v2
+  pretrained: false

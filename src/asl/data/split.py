@@ -155,6 +155,11 @@ def resize_manifest(manifest: Path, processed_root: Path, img_size: int) -> int:
         if not {"path", "src_path", "class", "split"} <= set(reader.fieldnames or ()):
             raise ValueError(f"Manifest thiếu cột bắt buộc: {manifest}")
         for row in reader:
+            if row.get("is_augmented", "0") == "1":
+                raise ValueError(
+                    "Manifest có augmentation offline. Chạy lại bước chuẩn bị dữ liệu "
+                    "đầy đủ để tạo đúng ảnh tăng cường, không dùng --resize-only."
+                )
             src = resolve_manifest_path(manifest, row["src_path"])
             dst = resolve_manifest_path(manifest, row["path"])
             expected_parts = (row["split"], row["class"], dst.name)

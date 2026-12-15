@@ -21,8 +21,14 @@ def build_model(cfg: Config, *, load_weights: bool = True) -> nn.Module:
     Raises:
         ValueError: Tên mô hình không hợp lệ, kèm danh sách tên hợp lệ.
     """
+    if cfg.model.name == "mobilenet_v2":
+        if cfg.model.pretrained:
+            raise ValueError("MobileNetV2 chỉ hỗ trợ khởi tạo từ đầu")
+        from asl.models.mobilenet_v2 import MobileNetV2
+
+        return MobileNetV2(len(cfg.data.classes))
     if cfg.model.name != "resnet18":
-        raise ValueError(f"Unknown model {cfg.model.name!r}; supported: resnet18")
+        raise ValueError(f"Unknown model {cfg.model.name!r}; supported: resnet18, mobilenet_v2")
     if cfg.model.pretrained:
         from asl.models.pretrained import build_pretrained_resnet18
 

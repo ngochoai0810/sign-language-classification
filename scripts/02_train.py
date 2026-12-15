@@ -6,7 +6,7 @@ Spec: docs/specs/03-training.md
 Ví dụ:
     python scripts/02_train.py --config configs/smoke.yaml
     python scripts/02_train.py --config configs/resnet18_scratch.yaml
-    python scripts/02_train.py --config configs/resnet18_pretrained.yaml
+    python scripts/02_train.py --config configs/mobilenet_v2_scratch.yaml
     python scripts/02_train.py --config configs/base.yaml --set training.epochs=5
     python scripts/02_train.py --config configs/resnet18_scratch.yaml \
         --resume outputs/runs/resnet18_scratch_20261129-1430/last.pth

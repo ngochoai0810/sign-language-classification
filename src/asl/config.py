@@ -218,6 +218,16 @@ def load_config(path: Path | str, overrides: dict[str, Any] | None = None) -> Co
     if overrides:
         _apply_overrides(raw, overrides)
     _resolve_paths(raw)
+    # Bộ dữ liệu đã chuẩn bị đi kèm kích thước, normalization và chế độ augmentation.
+    # Chỉ đọc metadata ở đúng data root đang được chọn.
+    preparation = Path(raw["paths"]["interim"]) / "preparation.json"
+    if preparation.is_file():
+        import json
+        prepared = json.loads(preparation.read_text(encoding="utf-8"))
+        raw["data"] = _deep_merge(raw["data"], prepared.get("data", {}))
+        if overrides:
+            _apply_overrides(raw, overrides)
+        _resolve_paths(raw)
     cfg = Config(raw)
     validate(cfg)
     return cfg

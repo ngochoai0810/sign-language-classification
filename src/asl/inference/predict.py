@@ -34,14 +34,21 @@ from torch import nn
 LOG = logging.getLogger(__name__)
 
 
-def _read_rgb(path: Path, pre_resize_size: int) -> np.ndarray:
+def _read_rgb(path: Path, pre_resize_size: int, curated: bool = False) -> np.ndarray:
     """Pre-resize bằng đúng hàm đã tạo ảnh train/val/test rồi mới đọc."""
     if not path.is_file():
         raise FileNotFoundError(f"không tìm thấy ảnh: {path}")
     with tempfile.TemporaryDirectory() as tmp:
         suffix = path.suffix.lower()
-        out = Path(tmp) / ("x" + (suffix if suffix in IMAGE_EXTS else ".png"))
-        resize_and_write(path, out, pre_resize_size)
+        out = Path(tmp) / ("x.jpg" if curated else "x" + (suffix if suffix in IMAGE_EXTS else ".png"))
+        if curated:
+            from PIL import Image, ImageOps
+            from asl.data.prepare_curated import letterbox
+            with Image.open(path) as opened:
+                prepared = letterbox(ImageOps.exif_transpose(opened).convert("RGB"), pre_resize_size)
+            prepared.save(out, quality=95)
+        else:
+            resize_and_write(path, out, pre_resize_size)
         image = cv2.imdecode(np.fromfile(out, dtype=np.uint8), cv2.IMREAD_COLOR)
     return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
@@ -124,10 +131,11 @@ def predict_batch(model: nn.Module, image_paths: list[Path],
         raise ValueError("img_size không khớp cfg trong checkpoint")
     transform = build_eval_tf(model.cfg)
     size = model.cfg.data.get("pre_resize_size", img_size)
+    curated = model.cfg.data.get("preparation", {}).get("mode") == "curated"
     results = []
     for start in range(0, len(image_paths), 32):
         paths = image_paths[start:start + 32]
-        batch = torch.stack([transform(image=_read_rgb(Path(p), size))["image"]
+        batch = torch.stack([transform(image=_read_rgb(Path(p), size, curated))["image"]
                              for p in paths]).to(device)
         with torch.no_grad():
             probs = torch.softmax(model(batch), dim=1)

@@ -44,7 +44,7 @@ def test_checkpoint_roundtrip(tmp_path):
     rebuilt.load_state_dict(result['state_dict'])
     for expected, actual in zip(model.parameters(), rebuilt.parameters()):
         torch.testing.assert_close(expected, actual)
-    assert result['img_size'] == 128
+    assert result['img_size'] == cfg.data.img_size
     assert result['class_names'] == sorted(cfg.data.classes)
     assert not path.with_suffix('.pth.tmp').exists()
 
@@ -90,7 +90,9 @@ def test_fit_resume_matches_uninterrupted_and_rejects_changed_manifest(tmp_path,
     overrides = {'paths.interim': interim.as_posix(), 'paths.outputs': tmp_path.as_posix(),
                  'data.classes': ['A', 'B'], 'data.img_size': 32,
                  'training.num_workers': 0, 'training.batch_size': 3, 'training.epochs': 1,
-                 'training.max_train_samples': 3, 'training.max_val_samples': 2}
+                 'training.max_train_samples': 3, 'training.max_val_samples': 2,
+                 'training.checkpoint.every_n_epochs': 0,
+                 'data.augment.online_enabled': True, 'data.pre_resize_size': 36}
     cfg = load_config('configs/base.yaml', overrides)
     original_loaders = trainer.build_dataloaders(cfg)
     limited_loaders = trainer.build_training_dataloaders(cfg)
@@ -120,3 +122,38 @@ def test_fit_resume_matches_uninterrupted_and_rejects_changed_manifest(tmp_path,
     manifest.write_text(manifest.read_text() + '\n')
     with pytest.raises(ValueError, match='manifest'):
         trainer.fit(load_config('configs/base.yaml', overrides), run / 'last.pth')
+
+
+def test_resume_periodic_checkpoint_without_original_run(tmp_path, monkeypatch):
+    from PIL import Image
+    from asl.engine import trainer
+
+    manifest = tmp_path / 'split_manifest.csv'
+    with manifest.open('w', encoding='utf-8', newline='') as handle:
+        writer = csv.writer(handle)
+        writer.writerow(['path', 'class', 'split'])
+        for split in ('train', 'val', 'test'):
+            for label in ('A', 'B'):
+                path = tmp_path / f'{split}_{label}.png'
+                Image.new('RGB', (32, 32), 'red' if label == 'A' else 'blue').save(path)
+                writer.writerow([path.name, label, split])
+
+    monkeypatch.setattr(trainer, 'build_model', lambda *a, **k: nn.Sequential(
+        nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(3, 2)))
+    monkeypatch.setattr(trainer, 'summarize', lambda *args: 'test model')
+    overrides = {'paths.interim': tmp_path.as_posix(), 'paths.outputs': tmp_path.as_posix(),
+                 'data.classes': ['A', 'B'], 'data.img_size': 32, 'data.pre_resize_size': 32,
+                 'training.cpu_threads': 2, 'training.num_workers': 0, 'training.epochs': 4}
+    cfg = load_config('configs/scratch_comparison.yaml', overrides)
+    full_run = trainer.fit(cfg)
+    copied = tmp_path / 'standalone.pth'
+    copied.write_bytes((full_run / 'epoch_02.pth').read_bytes())
+    resumed_run = trainer.fit(load_config('configs/scratch_comparison.yaml', overrides), copied)
+    full = load_checkpoint(full_run / 'epoch_04.pth')
+    resumed = load_checkpoint(resumed_run / 'epoch_04.pth')
+    for key in full['state_dict']:
+        torch.testing.assert_close(full['state_dict'][key], resumed['state_dict'][key], rtol=0, atol=0)
+    assert load_checkpoint(resumed_run / 'best.pth')['epoch'] == load_checkpoint(full_run / 'best.pth')['epoch']
+    assert 'optimizer_state' not in load_checkpoint(resumed_run / 'best.pth')
+    assert (resumed_run / 'epoch_02.pth').is_file()
+    assert [row['epoch'] for row in resumed['history_rows']] == [1, 2, 3, 4]

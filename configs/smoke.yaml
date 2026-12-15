@@ -14,22 +14,25 @@
 
 extends: base.yaml
 
+paths:
+  interim: outputs/smoke_data/interim
+  processed: outputs/smoke_data/processed
+  outputs: outputs/smoke_training
+
 data:
   img_size: 96                 # nhỏ để nhanh; cũng kiểm AdaptiveAvgPool chạy đúng
+  pre_resize_size: 96
+  preparation:
+    mode: legacy
   sources:
-    - name: grassknoted
+    - name: asl_alphabet
       adapter: grassknoted
-      root: D:/asl-data/raw/public/grassknoted/asl_alphabet_train
+      root: data/raw/public/asl_alphabet
       prefix: pub1_
-      n_per_class: 50
-    - name: asl_hg
-      adapter: asl_hg
-      root: D:/asl-data/raw/public/asl_hg
-      prefix: pub2_
       n_per_class: 50
     - name: self_collected
       adapter: imagefolder
-      root: D:/asl-data/raw/self_collected
+      root: data/raw/self_collected
       prefix: self_
       n_per_class: 10
 

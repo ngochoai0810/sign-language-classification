@@ -8,6 +8,7 @@ from torchvision.models import resnet18
 
 from asl.config import load_config
 from asl.models import resnet18_scratch
+from asl.models.mobilenet_v2 import MobileNetV2
 from asl.models.pretrained import build_pretrained_resnet18
 from asl.models.registry import build_model, count_parameters
 from asl.models.resnet18_scratch import BasicBlock, ResNet18
@@ -79,3 +80,32 @@ def test_pretrained_requests_imagenet_v1(monkeypatch):
     monkeypatch.setattr(models, 'resnet18', fake)
     build_pretrained_resnet18(26)
     assert seen == [models.ResNet18_Weights.IMAGENET1K_V1]
+
+
+def test_mobilenet_v2_matches_asl_diagram():
+    cfg = load_config('configs/scratch_comparison.yaml', {'model.name': 'mobilenet_v2'})
+    model = build_model(cfg).eval()
+    assert isinstance(model, MobileNetV2)
+    assert [len(stage) for stage in model.stages] == [1, 2, 3, 4, 3, 3, 1]
+    assert isinstance(model.stages[0][0].expand, torch.nn.Identity)
+    assert model.dropout.p == 0.2
+    shapes = [(16, 112), (24, 56), (32, 28), (64, 14), (96, 14), (160, 7), (320, 7)]
+    with torch.inference_mode():
+        image = torch.randn(1, 3, 224, 224)
+        x = model.stem(image)
+        assert x.shape == (1, 32, 112, 112)
+        for stage, (channels, side) in zip(model.stages, shapes):
+            assert not stage[0].use_skip
+            assert all(block.use_skip for block in stage[1:])
+            for block in stage:
+                depthwise = block.depthwise[0]
+                assert depthwise.groups == depthwise.in_channels == depthwise.out_channels
+                assert isinstance(block.project[-1], torch.nn.BatchNorm2d)
+            x = stage(x)
+            assert x.shape == (1, channels, side, side)
+        assert model.head(x).shape == (1, 1280, 7, 7)
+        assert model(image).shape == (1, 26)
+
+    import torchvision.models as models
+    reference = models.mobilenet_v2(weights=None, num_classes=26)
+    assert count_parameters(model) == count_parameters(reference)

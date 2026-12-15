@@ -1,0 +1,11 @@
+# Dùng một bộ tham số chung để so sánh kiến trúc. Luồng thực nghiệm chỉ đổi model.name.
+extends: resnet18_scratch.yaml
+
+data:
+  img_size: 224
+
+training:
+  epochs: 20
+  batch_size: 16
+  checkpoint:
+    every_n_epochs: 2

@@ -37,6 +37,23 @@ def build_bundle(output: Path, data_root: Path):
     prepared = output / 'asl_prepared_data.zip'
     with ZipFile(prepared, 'w', ZIP_DEFLATED, compresslevel=1) as archive:
         archive.write(manifest, 'interim/split_manifest.csv')
+        for filename in ('preparation.json', 'split_manifest_originals.csv',
+                         'offline_augmentation.csv', 'raw_inventory.csv', 'counts_by_source.csv',
+                         'class_coverage.csv', 'test_crop_policy.json', 'test_crop_boxes.csv',
+                         'test_selection.csv', 'test_exclusions.csv'):
+            metadata_file = manifest.parent / filename
+            if metadata_file.is_file():
+                archive.write(metadata_file, f'interim/{filename}')
+        # Biểu đồ đi cùng đúng phiên bản dữ liệu để notebook Colab có thể hiển thị.
+        report = ROOT / 'outputs/preprocessing_retrain'
+        report_metadata = report / 'preparation.json'
+        if report_metadata.is_file():
+            saved = json.loads(report_metadata.read_text(encoding='utf-8'))
+            if saved['manifest_sha256'] == hashlib.sha256(manifest.read_bytes()).hexdigest():
+                for filename in ('counts_by_split.png', 'self_class_coverage.png', 'augmentation_examples.jpg'):
+                    figure = report / filename
+                    if figure.is_file():
+                        archive.write(figure, f'interim/figures/{filename}')
         for index, path in enumerate(sorted(images), start=1):
             archive.write(path, path.relative_to(data_root.resolve()).as_posix())
             if index % 4000 == 0:

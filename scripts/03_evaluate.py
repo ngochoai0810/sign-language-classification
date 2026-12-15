@@ -39,11 +39,13 @@ def main() -> None:
     p.add_argument("--ckpt", type=Path, help="mặc định <run>/best.pth")
     p.add_argument("--manifest", type=Path,
                    help="split_manifest.csv, khi đánh giá trên máy khác máy train")
+    p.add_argument("--selected-test", action="store_true",
+                   help="Đánh giá phiên bản test sau lọc đã khai báo trong preparation.json")
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     setup_logging()
     set_seed(42)
-    r = evaluate_run(a.run, a.ckpt, a.manifest)
+    r = evaluate_run(a.run, a.ckpt, a.manifest, selected_test=a.selected_test)
     print(f"test_accuracy {r['test_accuracy']:.4f} | macro_f1 {r['test_macro_f1']:.4f}")
 
 

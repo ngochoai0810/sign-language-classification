@@ -40,3 +40,10 @@ def test_tu_choi_so_sanh_khi_lech_seed(tmp_path):
         runs.append(run)
     with pytest.raises(UnfairComparisonError, match="project.seed"):
         check_fair_comparison(runs)
+def test_write_comparison_accepts_numeric_measurements(tmp_path):
+    from asl.reporting.compare import write_comparison
+
+    rows = [{'Model': 'MobileNetV2', 'Accuracy': 97.5, 'Params': 2257178, 'Other': None}]
+    markdown, csv_path = write_comparison(rows, tmp_path / 'table.md', tmp_path / 'table.csv')
+    assert '| MobileNetV2 | 97.5 | 2257178 |  |' in markdown.read_text(encoding='utf-8')
+    assert 'MobileNetV2,97.5,2257178,' in csv_path.read_text(encoding='utf-8-sig')

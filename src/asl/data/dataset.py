@@ -85,6 +85,21 @@ def seed_worker(worker_id: int) -> None:
 def build_dataloaders(cfg: Config) -> dict[str, DataLoader]:
     """Tạo ba DataLoader, chỉ dùng augmentation và shuffle cho train."""
     manifest = Path(cfg.paths.interim) / "split_manifest.csv"
+    metadata = manifest.parent / "preparation.json"
+    if metadata.is_file():
+        import hashlib
+        import json
+        prepared = json.loads(metadata.read_text(encoding="utf-8"))
+        if hashlib.sha256(manifest.read_bytes()).hexdigest() != prepared["manifest_sha256"]:
+            raise ValueError("Manifest đã đổi sau tiền xử lý. Hãy chuẩn bị lại dữ liệu.")
+        settings = prepared["data"]
+        if cfg.data.img_size != settings["img_size"]:
+            raise ValueError("Kích thước đầu vào không khớp metadata của processed.")
+        if cfg.data.augment.get("online_enabled", True):
+            raise ValueError("Processed đã có augmentation offline. Tắt online_enabled khi train.")
+        for key in ("mean", "std"):
+            if not np.allclose(cfg.data.normalize.get(key), settings["normalize"][key], atol=1e-7):
+                raise ValueError("Normalization không khớp thống kê train của processed.")
     loaders = {}
     for name in SPLITS:
         training = name == "train"

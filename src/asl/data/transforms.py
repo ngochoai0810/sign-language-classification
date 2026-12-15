@@ -30,6 +30,8 @@ def _to_model_input(cfg: Config) -> list[A.BasicTransform]:
 
 def build_train_tf(cfg: Config) -> A.Compose:
     """Tăng cường ảnh lúc nạp train, trả về tensor CHW ở cỡ đầu vào của model."""
+    if not cfg.data.augment.get("online_enabled", True):
+        return build_eval_tf(cfg)
     size = cfg.data.img_size
     canvas = max(size, cfg.data.get("pre_resize_size", size))
     augment = cfg.data.augment
@@ -71,7 +73,7 @@ def build_eval_tf(cfg: Config) -> A.Compose:
 
 
 def compute_train_stats(manifest: Path) -> tuple[Counter[str], list[float], list[float]]:
-    """Đếm lớp và tính mean/std RGB trên ảnh train lưu sẵn, trước augmentation."""
+    """Đếm lớp và tính mean/std RGB trên ảnh train lưu sẵn, gồm augmentation offline."""
     counts: Counter[str] = Counter()
     channel_sum = np.zeros(3, dtype=np.float64)
     squared_sum = np.zeros(3, dtype=np.float64)

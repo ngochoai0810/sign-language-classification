@@ -24,6 +24,8 @@ torchinfo            # bảng layer, tương đương model.summary() của Kera
 
 # Demo (tuỳ chọn)
 gradio
+ipywidgets>=8,<9       # nút chọn ảnh trong notebook cục bộ
+mediapipe==1.4.0       # chỉ tìm vùng tay cho demo/test sau crop; không phân loại A-Z
 
 # Phát triển
 pytest
